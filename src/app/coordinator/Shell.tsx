@@ -8,6 +8,8 @@
    LayoutDashboard, 
    Info, 
    Swords, 
+   PackageCheck, 
+  Table2, 
    Menu,
    Bell,
    X
@@ -72,6 +74,28 @@
              <Swords className="w-5 h-5" />
              <span>إدارة الحروب</span>
            </Link>
+           <Link 
+             href="/coordinator/account-delivery" 
+             className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+               pathname === '/coordinator/account-delivery' 
+                 ? 'bg-primary/10 text-primary border border-primary/20' 
+                 : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+             }`}
+           >
+             <PackageCheck className="w-5 h-5" />
+             <span>تسليم الحسابات</span>
+           </Link>
+            <Link 
+              href="/coordinator/enemy-tables" 
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                pathname === '/coordinator/enemy-tables' 
+                  ? 'bg-primary/10 text-primary border border-primary/20' 
+                  : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+              }`}
+            >
+              <Table2 className="w-5 h-5" />
+              <span>جداول الخصوم</span>
+            </Link>
          </nav>
  
          <div className="p-4 border-t border-border">
@@ -164,6 +188,30 @@
                  <Swords className="w-5 h-5" />
                  <span>إدارة الحروب</span>
                </Link>
+               <Link 
+                 href="/coordinator/account-delivery" 
+                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                   pathname === '/coordinator/account-delivery' 
+                     ? 'bg-primary/10 text-primary border border-primary/20' 
+                     : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                 }`}
+                 onClick={() => setMobileOpen(false)}
+               >
+                 <PackageCheck className="w-5 h-5" />
+                 <span>تسليم الحسابات</span>
+               </Link>
+                <Link 
+                  href="/coordinator/enemy-tables" 
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                    pathname === '/coordinator/enemy-tables' 
+                      ? 'bg-primary/10 text-primary border border-primary/20' 
+                      : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                  }`}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <Table2 className="w-5 h-5" />
+                  <span>جداول الخصوم</span>
+                </Link>
              </nav>
              <div className="p-4 border-t border-border">
                <button 

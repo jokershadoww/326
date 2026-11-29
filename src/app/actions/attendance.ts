@@ -3,6 +3,7 @@
 import { adminDb } from '@/lib/firebase';
 import { AttendanceRecord } from '@/types/attendance';
 import { Castle } from '@/types/castle';
+import { getAllCastles } from '@/app/actions/castles';
 import { revalidatePath } from 'next/cache';
 
 const WARS_COLLECTION = 'wars';
@@ -58,12 +59,9 @@ export async function registerAttendance(warId: string, data: Omit<AttendanceRec
 
 export async function getAvailableCastles(warId: string) {
   try {
-    // 1. Get all castles
-    const castlesSnapshot = await adminDb.collection('castles').orderBy('rank', 'asc').get();
-    const allCastles = castlesSnapshot.docs.map(
-      (doc: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) =>
-        ({ id: doc.id, ...doc.data() } as Castle)
-    );
+    // 1. Get all castles (cached)
+    const allRes = await getAllCastles();
+    const allCastles: Castle[] = ((allRes as any).castles || []) as Castle[];
 
     // 2. Get registered castle IDs
     const attendanceSnapshot = await adminDb
@@ -86,4 +84,30 @@ export async function getAvailableCastles(warId: string) {
     console.error('Error fetching available castles:', error);
     return { error: 'حدث خطأ أثناء جلب القلاع المتاحة' };
   }
+}
+
+
+export async function resetAttendance(warId: string, castleId: string) {
+  try {
+    await adminDb.collection('wars').doc(warId).collection('attendance').doc(castleId).delete();
+    revalidatePath(`/coordinator/war-management/${warId}/attendance`);
+    return { success: 'تم إعادة التعيين' };
+  } catch (error) {
+    console.error('Error resetting attendance:', error);
+    return { error: 'فشل إعادة التعيين' };
+  }
+}
+
+export async function resetAttendanceAction(prevState: any, formData: FormData) {
+  const warId = (formData.get('warId') as string)?.trim();
+  const castleId = (formData.get('castleId') as string)?.trim();
+  if (!warId || !castleId) return { error: 'بيانات غير مكتملة' };
+  return resetAttendance(warId, castleId);
+}
+
+export async function resetAttendanceFormAction(formData: FormData) {
+  const warId = (formData.get('warId') as string)?.trim();
+  const castleId = (formData.get('castleId') as string)?.trim();
+  if (!warId || !castleId) return;
+  await resetAttendance(warId, castleId);
 }

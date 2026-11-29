@@ -1,7 +1,7 @@
  'use server';
  
  import { adminAuth } from '@/lib/firebase';
- import { revalidatePath } from 'next/cache';
+ import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
  import { cookies } from 'next/headers';
 import type { UserRecord, ListUsersResult } from 'firebase-admin/auth';
  
@@ -17,6 +17,7 @@ export async function setAdminRoleByEmail(formData: FormData) {
     const newClaims = { ...claims, role: 'admin' };
     await adminAuth.setCustomUserClaims(user.uid, newClaims);
     revalidatePath('/super-admin');
+    updateTag('admins');
   } catch (error: any) {
     console.error('Failed to promote user to admin:', error);
   }
@@ -62,6 +63,7 @@ export async function updateAdmin(prevState: any, formData: FormData) {
       } while (pageToken);
     }
     revalidatePath('/super-admin');
+    updateTag('admins');
     return { success: 'تم تحديث بيانات الأدمن' };
   } catch (error: any) {
     if (error?.code === 'auth/email-already-exists') {
@@ -96,6 +98,7 @@ export async function updateAdmin(prevState: any, formData: FormData) {
      await adminAuth.setCustomUserClaims(userRecord.uid, { role: 'admin' });
  
      revalidatePath('/super-admin');
+     updateTag('admins');
      return { success: 'تم إنشاء حساب الأدمن بنجاح' };
    } catch (error: any) {
      console.error('[createAdmin] Firebase error:', error?.code, error?.message);
@@ -116,23 +119,30 @@ export async function updateAdmin(prevState: any, formData: FormData) {
  }
  
  export async function listAdmins() {
-   try {
-     const result = await adminAuth.listUsers(1000);
-     const admins = result.users
-       .filter((u: UserRecord) => (u.customClaims || {}).role === 'admin')
-       .map((u: UserRecord) => ({
-         uid: u.uid,
-         email: u.email,
-         displayName: u.displayName,
-         createdAt: u.metadata.creationTime,
-        disabled: !!u.disabled,
-       }));
-     return { users: JSON.parse(JSON.stringify(admins)) };
-   } catch (e: any) {
-     console.error('[listAdmins] Firebase error:', e?.code, e?.message);
-     return { error: `تعذّر جلب قائمة الأدمن: ${e?.code || e?.message || 'خطأ غير معروف'}` };
-   }
- }
+  const cached = unstable_cache(
+    async () => {
+      try {
+        const result = await adminAuth.listUsers(1000);
+        const admins = result.users
+          .filter((u: UserRecord) => (u.customClaims || {}).role === 'admin')
+          .map((u: UserRecord) => ({
+            uid: u.uid,
+            email: u.email,
+            displayName: u.displayName,
+            createdAt: u.metadata.creationTime,
+            disabled: !!u.disabled,
+          }));
+        return { users: JSON.parse(JSON.stringify(admins)) };
+      } catch (e: any) {
+        console.error('[listAdmins] Firebase error:', e?.code, e?.message);
+        return { error: `تعذّر جلب قائمة الأدمن: ${e?.code || e?.message || 'خطأ غير معروف'}` };
+      }
+    },
+    ['admins'],
+    { tags: ['admins'], revalidate: 60 }
+  );
+  return cached();
+}
 
 export async function disableAdmin(prevState: any, formData: FormData) {
   const cookieStore = await cookies();
@@ -162,6 +172,7 @@ export async function disableAdmin(prevState: any, formData: FormData) {
       } while (pageToken);
     } catch {}
     revalidatePath('/super-admin');
+    updateTag('admins');
     return { success: 'تم تعطيل الأدمن' };
   } catch {
     return { error: 'فشل تعطيل الأدمن' };
@@ -226,6 +237,7 @@ export async function enableAdmin(prevState: any, formData: FormData) {
       } while (pageToken);
     } catch {}
     revalidatePath('/super-admin');
+    updateTag('admins');
     return { success: 'تم تفعيل الأدمن' };
   } catch {
     return { error: 'فشل تفعيل الأدمن' };
@@ -242,6 +254,7 @@ export async function deleteAdmin(prevState: any, formData: FormData) {
   try {
     await adminAuth.deleteUser(uid);
     revalidatePath('/super-admin');
+    updateTag('admins');
     return { success: 'تم حذف حساب الأدمن' };
   } catch {
     return { error: 'فشل حذف حساب الأدمن' };

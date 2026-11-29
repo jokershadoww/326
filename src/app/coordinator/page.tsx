@@ -8,6 +8,14 @@ export default async function CoordinatorPage() {
   const platformsCount = castles.filter((c: any) => c.rank === 'row1').length;
   const barracksArmorSum = castles.reduce((acc: number, c: any) => acc + (Number(c.barracksArmor) || 0), 0);
   const archersArmorSum = castles.reduce((acc: number, c: any) => acc + (Number(c.archersArmor) || 0), 0);
+  const barracksGoldSum = castles.reduce((acc: number, c: any) => acc + (Number(c.barracksGold) || 0), 0);
+  const archersGoldSum = castles.reduce((acc: number, c: any) => acc + (Number(c.archersGold) || 0), 0);
+
+  function formatShort(n: number) {
+    // الأرقام مخزنة بالملايين: 1000 = 1B
+    if (!n) return '0';
+    return (n / 1000).toFixed(3) + 'B';
+  }
   const availableCastles = castles.filter((c: any) => (Number(c.drops) || 0) >= 193).length;
   const castlesCount = castles.length;
 
@@ -37,7 +45,7 @@ export default async function CoordinatorPage() {
             </div>
             <h3 className="text-lg font-bold">مدرع الثكنة</h3>
           </div>
-          <p className="text-3xl font-extrabold text-white">{barracksArmorSum}</p>
+          <p className="text-3xl font-extrabold text-white">{formatShort(barracksArmorSum)}</p>
           <p className="text-xs text-emerald-300 mt-2">إجمالي عددالمدرع للثكنة</p>
         </div>
 
@@ -48,8 +56,30 @@ export default async function CoordinatorPage() {
             </div>
             <h3 className="text-lg font-bold">مدرع الرماة</h3>
           </div>
-          <p className="text-3xl font-extrabold text-white">{archersArmorSum}</p>
+          <p className="text-3xl font-extrabold text-white">{formatShort(archersArmorSum)}</p>
           <p className="text-xs text-purple-300 mt-2">إجمالي عدد المدرع للرماة</p>
+        </div>
+
+        <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/20 hover:border-amber-500/40 transition-colors">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-600/15 flex items-center justify-center">
+              <Shield className="w-6 h-6 text-amber-400" />
+            </div>
+            <h3 className="text-lg font-bold">مذهب الثكنة</h3>
+          </div>
+          <p className="text-3xl font-extrabold text-white">{formatShort(barracksGoldSum)}</p>
+          <p className="text-xs text-amber-300 mt-2">إجمالي مذهب الثكنة</p>
+        </div>
+
+        <div className="p-6 rounded-2xl bg-yellow-500/10 border border-yellow-500/20 hover:border-yellow-500/40 transition-colors">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-yellow-600/15 flex items-center justify-center">
+              <Target className="w-6 h-6 text-yellow-400" />
+            </div>
+            <h3 className="text-lg font-bold">مذهب الرماة</h3>
+          </div>
+          <p className="text-3xl font-extrabold text-white">{formatShort(archersGoldSum)}</p>
+          <p className="text-xs text-yellow-300 mt-2">إجمالي مذهب الرماة</p>
         </div>
 
         <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/20 hover:border-amber-500/40 transition-colors">

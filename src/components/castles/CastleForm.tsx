@@ -96,6 +96,8 @@ export default function CastleForm({ castle, onSuccess, onCancel }: CastleFormPr
             { name: 'giant', label: 'المارد' },
             { name: 'barracksArmor', label: 'مدرع الثكنة' },
             { name: 'archersArmor', label: 'مدرع الرماة' },
+            { name: 'barracksGold', label: 'مذهب الثكنة' },
+            { name: 'archersGold', label: 'مذهب الرماة' },
             { name: 'barracksPiercing', label: 'خارق الثكنة' },
             { name: 'archersPiercing', label: 'خارق الرماة' },
             { name: 'normalRally', label: 'الحشد العادي' },

@@ -1,31 +1,39 @@
 'use server';
 
 import { adminDb } from '@/lib/firebase';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
 import type { War, WarType } from '@/types/war';
 
 const COLLECTION_NAME = 'wars';
 
+const _getWarsCached = unstable_cache(
+  async () => {
+    try {
+      const snapshot = await adminDb
+        .collection(COLLECTION_NAME)
+        .orderBy('date', 'desc')
+        .get();
+
+      const wars: War[] = snapshot.docs.map(
+        (doc: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) =>
+          ({
+            id: doc.id,
+            ...doc.data(),
+          } as War)
+      );
+
+      return { wars: JSON.parse(JSON.stringify(wars)) };
+    } catch (error: any) {
+      console.error('Error fetching wars:', error);
+      return { error: 'حدث خطأ أثناء جلب الحروب' };
+    }
+  },
+  ['wars'],
+  { tags: ['wars'], revalidate: 60 }
+);
+
 export async function getWars() {
-  try {
-    const snapshot = await adminDb
-      .collection(COLLECTION_NAME)
-      .orderBy('date', 'desc')
-      .get();
-
-    const wars: War[] = snapshot.docs.map(
-      (doc: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) =>
-        ({
-          id: doc.id,
-          ...doc.data(),
-        } as War)
-    );
-
-    return { wars: JSON.parse(JSON.stringify(wars)) };
-  } catch (error: any) {
-    console.error('Error fetching wars:', error);
-    return { error: 'حدث خطأ أثناء جلب الحروب' };
-  }
+  return _getWarsCached();
 }
 
 export async function createWar(prevState: any, formData: FormData) {
@@ -51,6 +59,7 @@ export async function createWar(prevState: any, formData: FormData) {
     });
 
     revalidatePath('/coordinator/war-management');
+    updateTag('wars');
     return { success: 'تم إنشاء الحرب بنجاح' };
   } catch (error) {
     console.error('Error creating war:', error);
@@ -59,15 +68,21 @@ export async function createWar(prevState: any, formData: FormData) {
 }
 
 export async function getWarById(id: string) {
-  try {
-    const doc = await adminDb.collection(COLLECTION_NAME).doc(id).get();
-    if (!doc.exists) return { error: 'الحرب غير موجودة' };
-    
-    return { war: { id: doc.id, ...doc.data() } as War };
-  } catch (error) {
-    console.error('Error fetching war:', error);
-    return { error: 'حدث خطأ أثناء جلب بيانات الحرب' };
-  }
+  const cached = unstable_cache(
+    async () => {
+      try {
+        const doc = await adminDb.collection(COLLECTION_NAME).doc(id).get();
+        if (!doc.exists) return { error: 'الحرب غير موجودة' };
+        return { war: { id: doc.id, ...doc.data() } as War };
+      } catch (error) {
+        console.error('Error fetching war:', error);
+        return { error: 'حدث خطأ أثناء جلب بيانات الحرب' };
+      }
+    },
+    ['war', id],
+    { tags: ['wars', `war-${id}`], revalidate: 60 }
+  );
+  return cached();
 }
 
 export async function initializeWarDatabase(warId: string) {
@@ -109,6 +124,7 @@ export async function deleteWar(id: string) {
   try {
     await adminDb.collection(COLLECTION_NAME).doc(id).delete();
     revalidatePath('/coordinator/war-management');
+    updateTag('wars');
     return { success: 'تم حذف الحرب بنجاح' };
   } catch (error) {
     console.error('Error deleting war:', error);
@@ -138,6 +154,7 @@ export async function updateWar(id: string, formData: FormData) {
     });
 
     revalidatePath('/coordinator/war-management');
+    updateTag('wars');
     return { success: 'تم تحديث الحرب بنجاح' };
   } catch (error) {
     console.error('Error updating war:', error);

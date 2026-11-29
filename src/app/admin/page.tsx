@@ -31,6 +31,13 @@ export default async function AdminHomePage() {
   const totalAccounts = users.length;
   const coordinatorsCount = users.filter((u: any) => (u.customClaims || {}).role === 'coordinator').length;
   const armoredTotal = Number(totals.barracksArmorSum || 0) + Number(totals.archersArmorSum || 0);
+  const goldTotal = Number(totals.barracksGoldSum || 0) + Number(totals.archersGoldSum || 0);
+
+  function formatShort(n: number) {
+    // الأرقام مخزنة بالملايين: 1000 = 1B
+    if (!n) return '0';
+    return (n / 1000).toFixed(3) + 'B';
+  }
 
   return (
     <div className="space-y-6">
@@ -48,7 +55,16 @@ export default async function AdminHomePage() {
           </div>
           <div>
             <p className="text-xs text-primary font-bold">إجمالي المدرعات</p>
-            <p className="text-2xl font-bold">{armoredTotal}</p>
+            <p className="text-2xl font-bold">{formatShort(armoredTotal)}</p>
+          </div>
+        </div>
+        <div className="p-5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
+            <Shield className="w-6 h-6 text-amber-400" />
+          </div>
+          <div>
+            <p className="text-xs text-amber-300 font-bold">إجمالي المذهب</p>
+            <p className="text-2xl font-bold text-white">{formatShort(goldTotal)}</p>
           </div>
         </div>
         <div className="p-5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center gap-4">

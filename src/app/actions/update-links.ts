@@ -1,7 +1,7 @@
 'use server';
 
 import { adminDb } from '@/lib/firebase';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
 import type { UpdateLink } from '@/types/update-link';
 import type { Castle } from '@/types/castle';
 
@@ -11,6 +11,7 @@ type StagingRecord = { id: string; fields: Partial<Castle> };
 const ALLOWED_KEYS: Array<keyof Castle> = [
   'name','rank','type','giant',
   'barracksArmor','archersArmor',
+  'barracksGold','archersGold',
   'barracksPiercing','archersPiercing',
   'normalRally','superRally','drops',
   'accountEmail','accountPassword',
@@ -61,23 +62,32 @@ export async function createUpdateLink(prevState: any, formData: FormData) {
       submissionsCount: 0,
     });
     revalidatePath('/coordinator/server-info/update-data');
+    updateTag('updateLinks');
     return { success: true, id: docRef.id };
   } catch (e) {
     return { error: 'فشل إنشاء رابط التحديث' };
   }
 }
 
+const _getUpdateLinksCached = unstable_cache(
+  async () => {
+    try {
+      const snapshot = await adminDb.collection(COLLECTION).orderBy('createdAt', 'desc').get();
+      const links: UpdateLink[] = snapshot.docs.map((d: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) => {
+        const data = d.data() as Omit<UpdateLink, 'id'>;
+        return { id: d.id, ...data };
+      });
+      return { links: JSON.parse(JSON.stringify(links)) };
+    } catch {
+      return { error: 'فشل جلب روابط التحديث' };
+    }
+  },
+  ['update-links'],
+  { tags: ['updateLinks'], revalidate: 60 }
+);
+
 export async function getUpdateLinks() {
-  try {
-    const snapshot = await adminDb.collection(COLLECTION).orderBy('createdAt', 'desc').get();
-    const links: UpdateLink[] = snapshot.docs.map((d: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) => {
-      const data = d.data() as Omit<UpdateLink, 'id'>;
-      return { id: d.id, ...data };
-    });
-    return { links: JSON.parse(JSON.stringify(links)) };
-  } catch {
-    return { error: 'فشل جلب روابط التحديث' };
-  }
+  return _getUpdateLinksCached();
 }
 
 export async function getUpdateLinkById(documentId: string) {
@@ -112,6 +122,7 @@ export async function updateUpdateLink(prevState: any, formData: FormData) {
     }
     await adminDb.collection(COLLECTION).doc(id).update(patch);
     revalidatePath('/coordinator/server-info/update-data');
+    updateTag('updateLinks');
     return { success: true };
   } catch {
     return { error: 'فشل تحديث بيانات الرابط' };
@@ -124,6 +135,7 @@ export async function deleteUpdateLink(prevState: any, formData: FormData) {
     if (!id) return { error: 'معرف الرابط مفقود' };
     await adminDb.collection(COLLECTION).doc(id).delete();
     revalidatePath('/coordinator/server-info/update-data');
+    updateTag('updateLinks');
     return { success: true };
   } catch {
     return { error: 'فشل حذف الرابط' };
@@ -152,6 +164,7 @@ export async function submitBulkUpdates(prevState: any, formData: FormData) {
       const keys = [
         'name','rank','type','giant',
         'barracksArmor','archersArmor',
+        'barracksGold','archersGold',
         'barracksPiercing','archersPiercing',
         'normalRally','superRally','drops',
         'accountEmail','accountPassword',
@@ -181,6 +194,7 @@ export async function submitBulkUpdates(prevState: any, formData: FormData) {
       }
     }
     await batch.commit();
+    updateTag('castles');
     try {
       const doc = await adminDb.collection(COLLECTION).doc(linkId).get();
       const current = (doc.data() as any)?.submissionsCount || 0;
@@ -250,6 +264,7 @@ export async function approveStaging(prevState: any, formData: FormData) {
       }
     }
     await batch.commit();
+    updateTag('castles');
     const staging = await adminDb.collection('updateLinks').doc(linkId).collection('staging').get();
     const delBatch = adminDb.batch();
     staging.docs.forEach((d: any) => delBatch.delete(d.ref));
@@ -261,7 +276,9 @@ export async function approveStaging(prevState: any, formData: FormData) {
       lastUsedAt: Date.now(),
     });
     revalidatePath('/coordinator/server-info');
+    updateTag('updateLinks');
     revalidatePath('/coordinator/server-info/update-data');
+    updateTag('updateLinks');
     return { success: true };
   } catch {
     return { error: 'فشل الموافقة على البيانات' };
@@ -279,6 +296,7 @@ export async function approveSingle(prevState: any, formData: FormData) {
     const patch = buildPatch(fields as Partial<Castle>);
     if (Object.keys(patch).length) {
       await adminDb.collection('castles').doc(castleId).update(patch);
+      updateTag('castles');
     }
     await adminDb.collection('updateLinks').doc(linkId).collection('staging').doc(castleId).delete();
     const linkDoc = await adminDb.collection('updateLinks').doc(linkId).get();
@@ -288,7 +306,9 @@ export async function approveSingle(prevState: any, formData: FormData) {
       lastUsedAt: Date.now(),
     });
     revalidatePath(`/coordinator/server-info/update-data/links/${linkId}/review`);
+    updateTag('updateLinks');
     revalidatePath('/coordinator/server-info');
+    updateTag('updateLinks');
     return { success: true };
   } catch {
     return { error: 'فشل الموافقة الفردية' };
@@ -302,6 +322,7 @@ export async function rejectSingle(prevState: any, formData: FormData) {
     if (!linkId || !castleId) return { error: 'معرفات غير مكتملة' };
     await adminDb.collection('updateLinks').doc(linkId).collection('staging').doc(castleId).delete();
     revalidatePath(`/coordinator/server-info/update-data/links/${linkId}/review`);
+    updateTag('updateLinks');
     return { success: true };
   } catch {
     return { error: 'فشل رفض التحديث لهذه القلعة' };

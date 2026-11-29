@@ -12,7 +12,7 @@ export default async function ServerInfoPage({ searchParams }: PageProps) {
   const page = Number(resolvedSearchParams.page) || 1;
   const limit = 10;
   
-  const { castles, totalPages, error, totals } = await getCastles(page, limit);
+  const { castles, totalPages, error, totals } = await getCastles(page, limit) as any;
 
   return (
     <div className="space-y-8">

@@ -16,7 +16,15 @@ export function getFirebaseAdmin(): App {
   if (getApps().length) {
     return getApp();
   }
- 
+
+  // Prefer explicitly configured individual env vars over any ambient/inline JSON
+  // (avoids picking up a stale or unrelated service account from the OS environment).
+  if (serviceAccount.projectId && serviceAccount.clientEmail && serviceAccount.privateKey) {
+    return initializeApp({
+      credential: cert(serviceAccount),
+    });
+  }
+
   const jsonInline = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (jsonInline) {
     try {
@@ -32,7 +40,7 @@ export function getFirebaseAdmin(): App {
       }
     } catch {}
   }
- 
+
   const jsonBase64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
   if (jsonBase64) {
     try {
@@ -48,12 +56,6 @@ export function getFirebaseAdmin(): App {
         });
       }
     } catch {}
-  }
- 
-  if (serviceAccount.projectId && serviceAccount.clientEmail && serviceAccount.privateKey) {
-    return initializeApp({
-      credential: cert(serviceAccount),
-    });
   }
  
   const explicitPath = process.env.FIREBASE_CREDENTIALS_PATH || process.env.GOOGLE_APPLICATION_CREDENTIALS;

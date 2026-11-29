@@ -3,7 +3,7 @@ import { getWars, createWar, updateWar, deleteWar } from '@/app/actions/wars';
 import { WAR_TYPES, War } from '@/types/war';
 import Modal from '@/components/ui/Modal';
 import Link from 'next/link';
-import { ExternalLink, Edit, Trash2, UserCheck } from 'lucide-react';
+import { ExternalLink, Edit, Trash2, UserCheck, PackageCheck } from 'lucide-react';
 import { useState, useTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -198,6 +198,13 @@ function WarList({ onEdit, onRefresh }: { onEdit: (war: War) => void, onRefresh:
                 <td className="px-4 py-3" dir="ltr">{new Date(w.date).toLocaleDateString('ar-EG')}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-center gap-2">
+                    <Link 
+                      href={`/coordinator/war-management/${w.id}/account-delivery`}
+                      className="p-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 rounded-lg transition-colors"
+                      title="تسليم الحسابات"
+                    >
+                      <PackageCheck className="w-4 h-4" />
+                    </Link>
                     <Link 
                       href={`/coordinator/war-management/${w.id}/attendance`}
                       className="p-2 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 rounded-lg transition-colors"

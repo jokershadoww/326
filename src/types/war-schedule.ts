@@ -18,6 +18,8 @@ export interface EnemyTile {
   type: 'Barracks' | 'Archer';
   archerArmorCount: number;
   barracksArmorCount: number;
+  archerPiercingCount: number;
+  barracksPiercingCount: number;
   zeroingResponsible: string;
 }
 
@@ -26,6 +28,7 @@ export interface Super {
   platformName: string; // Selected from Server Info platforms
   time: string; // 1 to 8
   location: 'Defense' | 'Attack';
+  superCounter: string;
 }
 
 export interface WarSchedule {

@@ -9,6 +9,8 @@ export interface Castle {
   giant: number;
   barracksArmor: number;
   archersArmor: number;
+  barracksGold: number;
+  archersGold: number;
   barracksPiercing: number;
   archersPiercing: number;
   normalRally: number;
@@ -16,6 +18,8 @@ export interface Castle {
   drops: number;
   accountEmail?: string;
   accountPassword?: string;
+  ownerName?: string;
+  securityCode?: string;
   readiness: {
     speedups50: number;
     speedups25: number;

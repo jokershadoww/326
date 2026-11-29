@@ -14,6 +14,8 @@ interface CastleManagementProps {
   totals?: {
     barracksArmorSum: number;
     archersArmorSum: number;
+    barracksGoldSum: number;
+    archersGoldSum: number;
     castlesCount: number;
     warReadyCount: number;
   };
@@ -74,6 +76,14 @@ export default function CastleManagement({ castles, totalPages, currentPage, tot
             <p className="text-white text-xl font-semibold">{totals.archersArmorSum}</p>
           </div>
           <div className="bg-slate-900 p-4 rounded-lg border border-slate-800">
+            <p className="text-slate-400 text-xs">إجمالي مذهب الثكنة</p>
+            <p className="text-white text-xl font-semibold">{totals.barracksGoldSum}</p>
+          </div>
+          <div className="bg-slate-900 p-4 rounded-lg border border-slate-800">
+            <p className="text-slate-400 text-xs">إجمالي مذهب الرماة</p>
+            <p className="text-white text-xl font-semibold">{totals.archersGoldSum}</p>
+          </div>
+          <div className="bg-slate-900 p-4 rounded-lg border border-slate-800">
             <p className="text-slate-400 text-xs">إجمالي عدد القلاع</p>
             <p className="text-white text-xl font-semibold">{totals.castlesCount}</p>
           </div>
@@ -94,6 +104,7 @@ export default function CastleManagement({ castles, totalPages, currentPage, tot
                 <th className="px-4 py-3">النوع</th>
                 <th className="px-4 py-3">المارد</th>
                 <th className="px-4 py-3 text-center" title="مدرع الرماة / مدرع الثكنة">مدرع (ر/ث)</th>
+                <th className="px-4 py-3 text-center" title="مذهب الرماة / مذهب الثكنة">مذهب (ر/ث)</th>
                 <th className="px-4 py-3 text-center" title="خارق الرماة / خارق الثكنة">خارق (ر/ث)</th>
                 <th className="px-4 py-3 text-center">الحشد (س/ع)</th>
                 <th className="px-4 py-3">القطرات</th>
@@ -118,6 +129,7 @@ export default function CastleManagement({ castles, totalPages, currentPage, tot
                   <td className="px-4 py-3">{CASTLE_TYPES[castle.type]}</td>
                   <td className="px-4 py-3">{castle.giant}</td>
                   <td className="px-4 py-3 text-center" dir="ltr">{castle.archersArmor} / {castle.barracksArmor}</td>
+                   <td className="px-4 py-3 text-center" dir="ltr">{castle.archersGold} / {castle.barracksGold}</td>
                   <td className="px-4 py-3 text-center" dir="ltr">{castle.archersPiercing} / {castle.barracksPiercing}</td>
                   <td className="px-4 py-3 text-center" dir="ltr">{castle.superRally} / {castle.normalRally}</td>
                   <td className="px-4 py-3">{castle.drops}</td>
@@ -168,7 +180,7 @@ export default function CastleManagement({ castles, totalPages, currentPage, tot
               ))}
               {castles.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={12} className="px-4 py-8 text-center text-slate-500">
                     لا توجد قلاع مضافة حالياً
                   </td>
                 </tr>

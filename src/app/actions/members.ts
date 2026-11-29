@@ -2,31 +2,37 @@
 
 import { adminAuth } from '@/lib/firebase';
 import { cookies } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
 import type { UserRecord } from 'firebase-admin/auth';
 
+const _getMembersCached = unstable_cache(
+  async () => {
+    try {
+      const listUsersResult = await adminAuth.listUsers(1000);
+      const users = listUsersResult.users.map((user: UserRecord) => ({
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        metadata: {
+          creationTime: user.metadata.creationTime,
+          disabled: user.disabled,
+        },
+        customClaims: user.customClaims,
+      }));
+
+      const serializedUsers = JSON.parse(JSON.stringify(users));
+      return { users: serializedUsers };
+    } catch (error) {
+      console.error('Error fetching members:', error);
+      return { error: 'حدث خطأ أثناء جلب قائمة الأعضاء' };
+    }
+  },
+  ['members'],
+  { tags: ['members'], revalidate: 60 }
+);
+
 export async function getMembers() {
-  try {
-    const listUsersResult = await adminAuth.listUsers(1000);
-    const users = listUsersResult.users.map((user: UserRecord) => ({
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      metadata: {
-        creationTime: user.metadata.creationTime,
-        disabled: user.disabled,
-      },
-      customClaims: user.customClaims,
-    }));
-
-    // Serialization for Client Component
-    const serializedUsers = JSON.parse(JSON.stringify(users));
-
-    return { users: serializedUsers };
-  } catch (error) {
-    console.error('Error fetching members:', error);
-    return { error: 'حدث خطأ أثناء جلب قائمة الأعضاء' };
-  }
+  return _getMembersCached();
 }
 
 export async function createMember(prevState: any, formData: FormData) {
@@ -69,6 +75,7 @@ export async function createMember(prevState: any, formData: FormData) {
     await adminAuth.setCustomUserClaims(userRecord.uid, claims);
 
     revalidatePath('/admin/members');
+    updateTag('members');
     return { success: true };
   } catch (error: any) {
     console.error('Error creating member:', error);
@@ -103,6 +110,7 @@ export async function updateMember(prevState: any, formData: FormData) {
     }
 
     revalidatePath('/admin/members');
+    updateTag('members');
     return { success: 'تم تحديث بيانات العضو بنجاح' };
   } catch (error) {
     console.error('Error updating member:', error);
@@ -118,6 +126,7 @@ export async function disableMemberAction(prevState: any, formData: FormData) {
   try {
     await adminAuth.updateUser(uid, { disabled: true });
     revalidatePath('/admin/players');
+    updateTag('members');
     return { success: 'تم تعطيل الحساب' };
   } catch (error) {
     console.error('Error disabling member:', error);
@@ -133,6 +142,7 @@ export async function enableMemberAction(prevState: any, formData: FormData) {
   try {
     await adminAuth.updateUser(uid, { disabled: false });
     revalidatePath('/admin/players');
+    updateTag('members');
     return { success: 'تم تفعيل الحساب' };
   } catch (error) {
     console.error('Error enabling member:', error);
@@ -148,6 +158,7 @@ export async function deleteMemberAction(prevState: any, formData: FormData) {
   try {
     await adminAuth.deleteUser(uid);
     revalidatePath('/admin/players');
+    updateTag('members');
     return { success: 'تم حذف الحساب' };
   } catch (error) {
     console.error('Error deleting member:', error);
@@ -171,6 +182,7 @@ export async function resetPasswordAction(prevState: any, formData: FormData) {
     const temp = genTempPassword();
     await adminAuth.updateUser(uid, { password: temp });
     revalidatePath('/admin/players');
+    updateTag('members');
     return { success: true, tempPassword: temp };
   } catch (error) {
     console.error('Error resetting password:', error);

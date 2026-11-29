@@ -26,6 +26,8 @@ export default function PublicSingleCastleUpdate({
     { key: 'giant', label: 'المارد', type: 'number' },
     { key: 'barracksArmor', label: 'مدرع الثكنة', type: 'number' },
     { key: 'archersArmor', label: 'مدرع الرماة', type: 'number' },
+    { key: 'barracksGold', label: 'مذهب الثكنة', type: 'number' },
+    { key: 'archersGold', label: 'مذهب الرماة', type: 'number' },
     { key: 'barracksPiercing', label: 'خارق الثكنة', type: 'number' },
     { key: 'archersPiercing', label: 'خارق الرماة', type: 'number' },
     { key: 'normalRally', label: 'الرالي العادي', type: 'number' },

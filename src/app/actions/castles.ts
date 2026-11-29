@@ -2,91 +2,77 @@
 
 import { adminDb } from '@/lib/firebase';
 import { Castle, CastleRank, CastleType } from '@/types/castle';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
 
 const COLLECTION_NAME = 'castles';
 
 export async function getCastles(page: number = 1, limit: number = 10) {
   try {
+    const allRes = await getAllCastles();
+    if ((allRes as any).error) {
+      return allRes;
+    }
+    const all = (allRes as any).castles || [];
+    const total = all.length;
     const offset = (page - 1) * limit;
-    
-    // Note: In a real production app with massive data, we should use cursors (startAfter).
-    // For now, offset is sufficient and simpler for page-number navigation.
-    const snapshot = await adminDb.collection(COLLECTION_NAME)
-      .orderBy('rank', 'asc') // row1, row2, row3
-      // .orderBy('createdAt', 'desc') // Removed to avoid composite index requirement
-      .offset(offset)
-      .limit(limit)
-      .get();
-
-    const totalSnapshot = await adminDb.collection(COLLECTION_NAME).count().get();
-    const total = totalSnapshot.data().count;
-
-    const allSnapshot = await adminDb.collection(COLLECTION_NAME)
-      .select('barracksArmor', 'archersArmor', 'drops')
-      .get();
+    const pageCastles = all.slice(offset, offset + limit);
 
     let barracksArmorSum = 0;
     let archersArmorSum = 0;
+    let barracksGoldSum = 0;
+    let archersGoldSum = 0;
     let warReadyCount = 0;
-
-    allSnapshot.docs.forEach((doc: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) => {
-      const d = doc.data() as Partial<Castle>;
+    all.forEach((d: any) => {
       barracksArmorSum += Number(d.barracksArmor) || 0;
       archersArmorSum += Number(d.archersArmor) || 0;
+      barracksGoldSum += Number(d.barracksGold) || 0;
+      archersGoldSum += Number(d.archersGold) || 0;
       if ((Number(d.drops) || 0) >= 193) warReadyCount += 1;
     });
 
-    const castles: Castle[] = snapshot.docs.map((doc: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) => ({
-      id: doc.id,
-      ...doc.data()
-    } as Castle));
-
-    // Serialization for Client Components
     return {
-      castles: JSON.parse(JSON.stringify(castles)),
+      castles: JSON.parse(JSON.stringify(pageCastles)),
       total,
       totalPages: Math.ceil(total / limit),
       totals: {
         barracksArmorSum,
         archersArmorSum,
+        barracksGoldSum,
+        archersGoldSum,
         castlesCount: total,
         warReadyCount,
       }
     };
   } catch (error: any) {
     console.error('Error fetching castles:', error);
-
-    // Check for missing index error
-    if (error?.message?.includes('index')) {
-        return { error: 'يتطلب هذا العرض فهرساً (Index) في قاعدة البيانات. راجع السجلات (Console) للحصول على رابط الإنشاء.' };
-    }
-    
-    // Check for initialization error
-    if (error?.message?.includes('not initialized')) {
-        return { error: 'لم يتم تهيئة قاعدة البيانات. تأكد من إعداد ملف .env.local بشكل صحيح.' };
-    }
-
     return { error: `حدث خطأ أثناء جلب القلاع: ${error.message || 'خطأ غير معروف'}` };
   }
 }
 
+const _getAllCastlesCached = unstable_cache(
+  async () => {
+    try {
+      const snapshot = await adminDb.collection(COLLECTION_NAME)
+        .orderBy('rank', 'asc')
+        .get();
+
+      const castles: Castle[] = snapshot.docs.map((doc: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) => ({
+        id: doc.id,
+        ...doc.data()
+      } as Castle));
+
+      return { castles: JSON.parse(JSON.stringify(castles)) };
+    } catch (error) {
+      console.error('Error fetching all castles:', error);
+      return { error: 'حدث خطأ أثناء جلب القائمة الكاملة للقلاع' };
+    }
+  },
+  ['all-castles'],
+  { tags: ['castles'], revalidate: 60 }
+);
+
 export async function getAllCastles() {
-  try {
-    const snapshot = await adminDb.collection(COLLECTION_NAME)
-      .orderBy('rank', 'asc')
-      .get();
-
-    const castles: Castle[] = snapshot.docs.map((doc: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) => ({
-      id: doc.id,
-      ...doc.data()
-    } as Castle));
-
-    return { castles: JSON.parse(JSON.stringify(castles)) };
-  } catch (error) {
-    console.error('Error fetching all castles:', error);
-    return { error: 'حدث خطأ أثناء جلب القائمة الكاملة للقلاع' };
-  }
+  return _getAllCastlesCached();
 }
 
 export async function createCastle(prevState: any, formData: FormData) {
@@ -98,6 +84,8 @@ export async function createCastle(prevState: any, formData: FormData) {
       giant: Number(formData.get('giant')),
       barracksArmor: Number(formData.get('barracksArmor')),
       archersArmor: Number(formData.get('archersArmor')),
+      barracksGold: Number(formData.get('barracksGold')),
+      archersGold: Number(formData.get('archersGold')),
       barracksPiercing: Number(formData.get('barracksPiercing')),
       archersPiercing: Number(formData.get('archersPiercing')),
       normalRally: Number(formData.get('normalRally')),
@@ -127,6 +115,7 @@ export async function createCastle(prevState: any, formData: FormData) {
 
     revalidatePath('/coordinator/server-info');
     revalidatePath('/admin/server');
+    updateTag('castles');
     return { success: 'تم إضافة القلعة بنجاح' };
   } catch (error) {
     console.error('Error creating castle:', error);
@@ -146,6 +135,8 @@ export async function updateCastle(prevState: any, formData: FormData) {
       giant: Number(formData.get('giant')),
       barracksArmor: Number(formData.get('barracksArmor')),
       archersArmor: Number(formData.get('archersArmor')),
+      barracksGold: Number(formData.get('barracksGold')),
+      archersGold: Number(formData.get('archersGold')),
       barracksPiercing: Number(formData.get('barracksPiercing')),
       archersPiercing: Number(formData.get('archersPiercing')),
       normalRally: Number(formData.get('normalRally')),
@@ -167,6 +158,7 @@ export async function updateCastle(prevState: any, formData: FormData) {
 
     revalidatePath('/coordinator/server-info');
     revalidatePath('/admin/server');
+    updateTag('castles');
     return { success: 'تم تحديث القلعة بنجاح' };
   } catch (error) {
     console.error('Error updating castle:', error);
@@ -179,6 +171,7 @@ export async function deleteCastle(id: string) {
     await adminDb.collection(COLLECTION_NAME).doc(id).delete();
     revalidatePath('/coordinator/server-info');
     revalidatePath('/admin/server');
+    updateTag('castles');
     return { success: true };
   } catch (error) {
     console.error('Error deleting castle:', error);

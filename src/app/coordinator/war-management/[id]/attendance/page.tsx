@@ -1,8 +1,8 @@
 
 import { getAllCastles } from '@/app/actions/castles';
-import { getWarAttendance } from '@/app/actions/attendance';
+import { getWarAttendance, resetAttendanceFormAction } from '@/app/actions/attendance';
 import { getWarById } from '@/app/actions/wars';
-import { Check, X } from 'lucide-react';
+import { Check, X, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import CopyLinkButton from './CopyLinkButton';
 import DownloadPDFButton from './DownloadPDFButton';
@@ -100,7 +100,22 @@ export default async function AttendancePage({ params, searchParams }: PageProps
                       {attended ? record.playerName : '-'}
                     </td>
                     <td className="px-4 py-3 text-slate-400" dir="ltr">
-                      {attended ? new Date(record.timestamp).toLocaleString('ar-EG') : '-'}
+                      <div className="flex items-center justify-end gap-2">
+                        {attended ? new Date(record.timestamp).toLocaleString('ar-EG') : '-'}
+                        {attended && (
+                          <form action={resetAttendanceFormAction}>
+                            <input type="hidden" name="warId" value={id} />
+                            <input type="hidden" name="castleId" value={castle.id} />
+                            <button
+                              type="submit"
+                              title="إعادة تعيين"
+                              className="p-1 rounded hover:bg-red-500/20 text-red-400"
+                            >
+                              <RotateCcw className="w-4 h-4" />
+                            </button>
+                          </form>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
