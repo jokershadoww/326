@@ -2,7 +2,6 @@
 
 import { useState, useTransition, useRef } from 'react';
 import { toPng } from 'html-to-image';
-import * as XLSX from 'xlsx';
 import { saveEnemyTable } from '@/app/actions/enemy-tables';
 import { Plus, Trash2, Save, Swords, MapPin, Download, X } from 'lucide-react';
 
@@ -29,6 +28,56 @@ interface Tile {
   barracksArmorCount: number;
   archerPiercingCount: number;
   barracksPiercingCount: number;
+}
+
+const xmlEscape = (value: any) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+function downloadExcel(
+  filename: string,
+  sheets: { name: string; header: string[]; rows: (string | number)[][] }[]
+) {
+  const sheetsXml = sheets
+    .map((sheet) => {
+      const headerRow = `<Row>${sheet.header
+        .map((h) => `<Cell><Data ss:Type="String">${xmlEscape(h)}</Data></Cell>`)
+        .join('')}</Row>`;
+      const bodyRows = sheet.rows
+        .map(
+          (row) =>
+            `<Row>${row
+              .map((v) =>
+                typeof v === 'number'
+                  ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>`
+                  : `<Cell><Data ss:Type="String">${xmlEscape(v)}</Data></Cell>`
+              )
+              .join('')}</Row>`
+        )
+        .join('');
+      return `<Worksheet ss:Name="${xmlEscape(sheet.name)}"><Table>${headerRow}${bodyRows}</Table></Worksheet>`;
+    })
+    .join('');
+
+  const xml =
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<?mso-application progid="Excel.Sheet"?>\n` +
+    `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ` +
+    `xmlns:o="urn:schemas-microsoft-com:office:office" ` +
+    `xmlns:x="urn:schemas-microsoft-com:office:excel" ` +
+    `xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${sheetsXml}</Workbook>`;
+
+  const blob = new Blob(['\ufeff', xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function EnemyTableDetailClient({
@@ -182,113 +231,56 @@ export default function EnemyTableDetailClient({
     }
   };
 
+  const platformHeader = [
+    'UID', 'اسم المنصة', 'النوع', 'القوة',
+    'مدرع رماة', 'مدرع ثكنة', 'مذهب رماة', 'مذهب ثكنة',
+    'خارق رماة', 'خارق ثكنة', 'أخري',
+  ];
+  const tileHeader = ['اسم الأرضية', 'النوع', 'مدرع رماة', 'مدرع ثكنة', 'خارق رماة', 'خارق ثكنة'];
+  const typeLabel = (t: string) => (t === 'Archer' ? 'رماة' : t === 'Barracks' ? 'ثكنة' : 'خطين');
+
+  const platformRows = (): (string | number)[][] =>
+    platforms.map((p) => [
+      p.uid || '',
+      p.name || '',
+      typeLabel(p.type),
+      p.arenaCorpsPower || 0,
+      p.archerArmorCount || 0,
+      p.barracksArmorCount || 0,
+      p.archersGold || 0,
+      p.barracksGold || 0,
+      p.archerPiercingCount || 0,
+      p.barracksPiercingCount || 0,
+      p.otherNote || '',
+    ]);
+
+  const tileRows = (): (string | number)[][] =>
+    tiles.map((t) => [
+      t.name || '',
+      t.type === 'Archer' ? 'رماة' : t.type === 'Barracks' ? 'ثكنة' : t.type,
+      t.archerArmorCount || 0,
+      t.barracksArmorCount || 0,
+      t.archerPiercingCount || 0,
+      t.barracksPiercingCount || 0,
+    ]);
+
   const exportPlatformsExcel = () => {
-    const typeLabel = (t: string) => (t === 'Archer' ? 'رماة' : t === 'Barracks' ? 'ثكنة' : 'خطين');
-    const header = [
-      'UID',
-      'اسم المنصة',
-      'النوع',
-      'القوة',
-      'مدرع رماة',
-      'مدرع ثكنة',
-      'مذهب رماة',
-      'مذهب ثكنة',
-      'خارق رماة',
-      'خارق ثكنة',
-      'أخري',
-    ];
-    const rows = platforms.map((p) => ({
-      'UID': p.uid || '',
-      'اسم المنصة': p.name || '',
-      'النوع': typeLabel(p.type),
-      'القوة': p.arenaCorpsPower || 0,
-      'مدرع رماة': p.archerArmorCount || 0,
-      'مدرع ثكنة': p.barracksArmorCount || 0,
-      'مذهب رماة': p.archersGold || 0,
-      'مذهب ثكنة': p.barracksGold || 0,
-      'خارق رماة': p.archerPiercingCount || 0,
-      'خارق ثكنة': p.barracksPiercingCount || 0,
-      'أخري': p.otherNote || '',
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows, { header });
-    ws['!cols'] = [
-      { wch: 18 }, { wch: 22 }, { wch: 10 }, { wch: 10 },
-      { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
-      { wch: 12 }, { wch: 12 }, { wch: 30 },
-    ];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'المنصات');
-    XLSX.writeFile(wb, `enemy-platforms-${name}.xlsx`);
+    downloadExcel(`enemy-platforms-${name}.xls`, [
+      { name: 'المنصات', header: platformHeader, rows: platformRows() },
+    ]);
   };
 
   const exportTilesExcel = () => {
-    const typeLabel = (t: string) => (t === 'Archer' ? 'رماة' : t === 'Barracks' ? 'ثكنة' : t);
-    const header = [
-      'اسم الأرضية',
-      'النوع',
-      'مدرع رماة',
-      'مدرع ثكنة',
-      'خارق رماة',
-      'خارق ثكنة',
-    ];
-    const rows = tiles.map((t) => ({
-      'اسم الأرضية': t.name || '',
-      'النوع': typeLabel(t.type),
-      'مدرع رماة': t.archerArmorCount || 0,
-      'مدرع ثكنة': t.barracksArmorCount || 0,
-      'خارق رماة': t.archerPiercingCount || 0,
-      'خارق ثكنة': t.barracksPiercingCount || 0,
-    }));
-    const ws = XLSX.utils.json_to_sheet(rows, { header });
-    ws['!cols'] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'الأرضيات');
-    XLSX.writeFile(wb, `enemy-tiles-${name}.xlsx`);
+    downloadExcel(`enemy-tiles-${name}.xls`, [
+      { name: 'الأرضيات', header: tileHeader, rows: tileRows() },
+    ]);
   };
 
   const exportAllExcel = () => {
-    const typeLabel = (t: string) => (t === 'Archer' ? 'رماة' : t === 'Barracks' ? 'ثكنة' : 'خطين');
-    const platformHeader = [
-      'UID', 'اسم المنصة', 'النوع', 'القوة',
-      'مدرع رماة', 'مدرع ثكنة', 'مذهب رماة', 'مذهب ثكنة',
-      'خارق رماة', 'خارق ثكنة', 'أخري',
-    ];
-    const platformRows = platforms.map((p) => ({
-      'UID': p.uid || '',
-      'اسم المنصة': p.name || '',
-      'النوع': typeLabel(p.type),
-      'القوة': p.arenaCorpsPower || 0,
-      'مدرع رماة': p.archerArmorCount || 0,
-      'مدرع ثكنة': p.barracksArmorCount || 0,
-      'مذهب رماة': p.archersGold || 0,
-      'مذهب ثكنة': p.barracksGold || 0,
-      'خارق رماة': p.archerPiercingCount || 0,
-      'خارق ثكنة': p.barracksPiercingCount || 0,
-      'أخري': p.otherNote || '',
-    }));
-    const tileHeader = ['اسم الأرضية', 'النوع', 'مدرع رماة', 'مدرع ثكنة', 'خارق رماة', 'خارق ثكنة'];
-    const tileRows = tiles.map((t) => ({
-      'اسم الأرضية': t.name || '',
-      'النوع': typeLabel(t.type),
-      'مدرع رماة': t.archerArmorCount || 0,
-      'مدرع ثكنة': t.barracksArmorCount || 0,
-      'خارق رماة': t.archerPiercingCount || 0,
-      'خارق ثكنة': t.barracksPiercingCount || 0,
-    }));
-
-    const wsPlatforms = XLSX.utils.json_to_sheet(platformRows, { header: platformHeader });
-    wsPlatforms['!cols'] = [
-      { wch: 18 }, { wch: 22 }, { wch: 10 }, { wch: 10 },
-      { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
-      { wch: 12 }, { wch: 12 }, { wch: 30 },
-    ];
-    const wsTiles = XLSX.utils.json_to_sheet(tileRows, { header: tileHeader });
-    wsTiles['!cols'] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, wsPlatforms, 'المنصات');
-    XLSX.utils.book_append_sheet(wb, wsTiles, 'الأرضيات');
-    XLSX.writeFile(wb, `enemy-all-${name}.xlsx`);
+    downloadExcel(`enemy-all-${name}.xls`, [
+      { name: 'المنصات', header: platformHeader, rows: platformRows() },
+      { name: 'الأرضيات', header: tileHeader, rows: tileRows() },
+    ]);
   };
 
   const handleSave = async () => {
