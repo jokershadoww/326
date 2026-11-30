@@ -1,27 +1,34 @@
 'use client';
 
 import { useState, useEffect, useActionState, startTransition } from 'react';
-import { UserPlus, Search, Mail, Lock, User, Loader2, AlertCircle, Eye, Trash2, UserMinus, KeyRound, Copy } from 'lucide-react';
-import { createMember, getMembers, updateMember, disableMemberAction, enableMemberAction, deleteMemberAction, resetPasswordAction } from '@/app/actions/members';
+import { UserPlus, Search, Mail, Lock, User, Loader2, AlertCircle, Eye, Trash2, UserMinus, KeyRound, Copy, ShieldCheck } from 'lucide-react';
+import { createMember, getMembers, updateMember, disableMemberAction, enableMemberAction, deleteMemberAction, resetPasswordAction, updateMemberPermissions } from '@/app/actions/members';
+import {
+  CoordinatorPermissions,
+  normalizePermissions,
+  FULL_COORDINATOR_PERMISSIONS,
+  NO_COORDINATOR_PERMISSIONS,
+} from '@/types/permissions';
 
 type ListedUser = {
   uid: string;
   email?: string;
   displayName?: string;
   metadata: { creationTime: string; disabled: boolean };
-  customClaims?: { role?: 'coordinator' | 'player'; [key: string]: unknown };
+  customClaims?: { role?: 'coordinator' | 'player'; permissions?: unknown; [key: string]: unknown };
 };
 
 export default function PlayersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<ListedUser | null>(null);
+  const [permissionsUser, setPermissionsUser] = useState<ListedUser | null>(null);
   const [users, setUsers] = useState<ListedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
   const refreshUsers = async () => {
-    const result = await getMembers();
+    const result = (await getMembers()) as { users?: unknown; error?: string };
     startTransition(() => {
       if (result.users) {
         setUsers(result.users as ListedUser[]);
@@ -156,6 +163,15 @@ export default function PlayersPage() {
                         {(user.customClaims?.role === 'player' || user.customClaims?.role === 'coordinator') && (
                           <DetailsButton user={user} />
                         )}
+                        {(user.customClaims?.role === 'player' || user.customClaims?.role === 'coordinator') && (
+                          <button
+                            className="text-amber-400 hover:text-amber-300"
+                            onClick={() => setPermissionsUser(user)}
+                            title="الصلاحيات"
+                          >
+                            <ShieldCheck className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -289,6 +305,14 @@ export default function PlayersPage() {
             />
           </div>
         </div>
+      )}
+
+      {permissionsUser && (
+        <PermissionsModal
+          user={permissionsUser}
+          onClose={() => setPermissionsUser(null)}
+          onSaved={refreshUsers}
+        />
       )}
     </div>
   );
@@ -481,5 +505,244 @@ function EditForm({ user, onClose, onUpdated }: { user: ListedUser, onClose: () 
         </button>
       </div>
     </form>
+  );
+}
+
+function PermissionsModal({
+  user,
+  onClose,
+  onSaved,
+}: {
+  user: ListedUser;
+  onClose: () => void;
+  onSaved: () => Promise<void> | void;
+}) {
+  const [permissions, setPermissions] = useState<CoordinatorPermissions>(() =>
+    normalizePermissions(user.customClaims?.permissions)
+  );
+
+  const [state, formAction, isPending] = useActionState(async (_: unknown, formData: FormData) => {
+    const result = await updateMemberPermissions(_, formData);
+    if ((result as any).success) {
+      await onSaved();
+    }
+    return result as any;
+  }, null);
+
+  function update<K extends keyof CoordinatorPermissions>(
+    key: K,
+    value: CoordinatorPermissions[K]
+  ) {
+    setPermissions((prev) => ({ ...prev, [key]: value }));
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+      <div className="bg-background border border-border rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="p-6 border-b border-border flex justify-between items-center sticky top-0 bg-background z-10">
+          <div>
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-amber-400" />
+              صلاحيات الحساب
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {user.displayName || user.email || 'بدون اسم'}
+            </p>
+          </div>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+            ✕
+          </button>
+        </div>
+
+        <form action={formAction} className="p-6 space-y-5">
+          <input type="hidden" name="uid" value={user.uid} />
+          <input type="hidden" name="permissions" value={JSON.stringify(permissions)} />
+
+          {state?.error && (
+            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+              {state.error}
+            </div>
+          )}
+          {state?.success && (
+            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm">
+              {state.success}
+            </div>
+          )}
+
+          <div className="rounded-xl border border-border overflow-hidden">
+            <div className="bg-secondary/40 px-4 py-3">
+              <h3 className="font-bold text-sm">الوصول إلى الأقسام</h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                تُطبق هذه الصلاحيات عند منح الحساب دور منسق، ولا تؤثر على حساب اللاعب العادي.
+              </p>
+            </div>
+
+            <div className="divide-y divide-border">
+              <PermissionRow
+                title="الإحصائيات"
+                description="عرض أعداد المدرع والذهب والقلاع في الصفحة الرئيسية."
+              >
+                <select
+                  value={permissions.stats ? 'allow' : 'deny'}
+                  onChange={(e) => update('stats', e.target.value === 'allow')}
+                  className="w-40 bg-secondary/50 border border-border rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                >
+                  <option value="allow">سماح</option>
+                  <option value="deny">منع</option>
+                </select>
+              </PermissionRow>
+
+              <PermissionRow
+                title="المعلومات"
+                description="بيانات القلاع: هل يراها فقط أم يستطيع تعديلها."
+              >
+                <select
+                  value={permissions.info}
+                  onChange={(e) => update('info', e.target.value as CoordinatorPermissions['info'])}
+                  className="w-40 bg-secondary/50 border border-border rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                >
+                  <option value="edit">عرض وتعديل</option>
+                  <option value="view">عرض فقط</option>
+                  <option value="none">لا وصول</option>
+                </select>
+              </PermissionRow>
+
+              <PermissionRow
+                title="تحديث البيانات"
+                description="إنشاء روابط تحديث البيانات ومراجعة الطلبات."
+              >
+                <select
+                  value={permissions.updateData ? 'allow' : 'deny'}
+                  onChange={(e) => update('updateData', e.target.value === 'allow')}
+                  className="w-40 bg-secondary/50 border border-border rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                >
+                  <option value="allow">سماح</option>
+                  <option value="deny">منع</option>
+                </select>
+              </PermissionRow>
+
+              <PermissionRow
+                title="الحروب"
+                description="إدارة الحروب وإنشاء الحروب وتعديل بياناتها."
+              >
+                <select
+                  value={permissions.wars}
+                  onChange={(e) => update('wars', e.target.value as CoordinatorPermissions['wars'])}
+                  className="w-40 bg-secondary/50 border border-border rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                >
+                  <option value="edit">عرض وتعديل</option>
+                  <option value="view">مشاهدة فقط</option>
+                  <option value="none">لا وصول</option>
+                </select>
+              </PermissionRow>
+
+              <PermissionRow
+                title="معلومات السيرفر"
+                description="الدخول إلى قسم معلومات السيرفر وإدارة القلاع."
+              >
+                <select
+                  value={permissions.serverInfo}
+                  onChange={(e) => update('serverInfo', e.target.value as CoordinatorPermissions['serverInfo'])}
+                  className="w-40 bg-secondary/50 border border-border rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                >
+                  <option value="edit">عرض وتعديل</option>
+                  <option value="view">عرض فقط</option>
+                  <option value="none">لا وصول</option>
+                </select>
+              </PermissionRow>
+
+              <PermissionRow
+                title="الحسابات"
+                description="تسليم الحسابات ومتابعة الحسابات المسلّمة وغير المسلّمة."
+              >
+                <select
+                  value={permissions.accounts}
+                  onChange={(e) => update('accounts', e.target.value as CoordinatorPermissions['accounts'])}
+                  className="w-40 bg-secondary/50 border border-border rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                >
+                  <option value="edit">عرض وتعديل</option>
+                  <option value="view">عرض فقط</option>
+                  <option value="none">لا وصول</option>
+                </select>
+              </PermissionRow>
+
+              <PermissionRow
+                title="جدول الحرب"
+                description="جدول منصات وأرضيات وسوابر الخصم."
+              >
+                <select
+                  value={permissions.warTable}
+                  onChange={(e) => update('warTable', e.target.value as CoordinatorPermissions['warTable'])}
+                  className="w-40 bg-secondary/50 border border-border rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+                >
+                  <option value="edit">عرض وتعديل</option>
+                  <option value="view">عرض فقط</option>
+                  <option value="none">لا وصول</option>
+                </select>
+              </PermissionRow>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setPermissions(FULL_COORDINATOR_PERMISSIONS)}
+              className="px-4 py-2.5 rounded-lg border border-border hover:bg-secondary transition-colors font-medium text-sm"
+            >
+              منح كل الصلاحيات
+            </button>
+            <button
+              type="button"
+              onClick={() => setPermissions(NO_COORDINATOR_PERMISSIONS)}
+              className="px-4 py-2.5 rounded-lg border border-border hover:bg-secondary transition-colors font-medium text-sm"
+            >
+              منع كل الصلاحيات
+            </button>
+            <div className="flex-1" />
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-lg border border-border hover:bg-secondary transition-colors font-medium text-sm"
+            >
+              إغلاق
+            </button>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 text-sm"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  جاري الحفظ...
+                </>
+              ) : (
+                'حفظ الصلاحيات'
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function PermissionRow({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p className="font-medium text-sm">{title}</p>
+        <p className="text-xs text-muted-foreground mt-1">{description}</p>
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
   );
 }

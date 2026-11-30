@@ -22,11 +22,13 @@ export default function WarAccountDeliveryClient({
   warName,
   castles,
   initialDeliveries,
+  readOnly = false,
 }: {
   warId: string;
   warName: string;
   castles: Castle[];
   initialDeliveries: Record<string, DeliveryRecord>;
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [deliveries, setDeliveries] = useState<Record<string, DeliveryRecord>>(initialDeliveries || {});
@@ -36,10 +38,6 @@ export default function WarAccountDeliveryClient({
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>('');
-
-  useEffect(() => {
-    setDeliveries(initialDeliveries || {});
-  }, [initialDeliveries, warId]);
 
   const visibleCastles = castles.filter((c) => {
     if (deliveries[c.id]?.recipient) return false; // hide saved/delivered
@@ -62,16 +60,25 @@ export default function WarAccountDeliveryClient({
     <div className="space-y-6">
       <div className="p-6 rounded-2xl bg-secondary/30 border border-border flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">تسليم حسابات — {warName}</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold">تسليم حسابات — {warName}</h1>
+            {readOnly && (
+              <span className="px-2 py-1 rounded text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                عرض فقط
+              </span>
+            )}
+          </div>
           <p className="text-muted-foreground text-sm mt-1">تسلیم حسابات القلاع لهذه الحرب.</p>
         </div>
-        <button
-          onClick={() => setSettingsOpen(true)}
-          className="p-3 rounded-xl bg-secondary/40 hover:bg-secondary/60 text-muted-foreground transition-colors"
-          title="الضبط"
-        >
-          <Settings className="w-5 h-5" />
-        </button>
+        {!readOnly && (
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="p-3 rounded-xl bg-secondary/40 hover:bg-secondary/60 text-muted-foreground transition-colors"
+            title="الضبط"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {msg && <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm">{msg}</div>}
@@ -152,6 +159,7 @@ export default function WarAccountDeliveryClient({
               warId={warId}
               castle={c}
               initial={deliveries[c.id]}
+              readOnly={readOnly}
               onSaved={(payload) => handleSaved(c.id, payload)}
             />
           ))}
@@ -192,20 +200,13 @@ function buildCopyText(c: Castle, d: DeliveryRecord | undefined) {
   return lines.join('\n');
 }
 
-function DeliveryCard({ warId, castle, initial, onSaved }: { warId: string; castle: Castle; initial?: DeliveryRecord; onSaved: (p: any) => void }) {
+function DeliveryCard({ warId, castle, initial, readOnly = false, onSaved }: { warId: string; castle: Castle; initial?: DeliveryRecord; readOnly?: boolean; onSaved: (p: any) => void }) {
   const [state, formAction, isPending] = useActionState(saveWarAccountDelivery, null);
   const [recipient, setRecipient] = useState(initial?.recipient || '');
   const [voiceNote, setVoiceNote] = useState(initial?.voiceNote || '');
   const [palaceMode, setPalaceMode] = useState(initial?.palaceMode || 'none');
   const [hidePalace, setHidePalace] = useState(initial?.hidePalace || false);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setRecipient(initial?.recipient || '');
-    setVoiceNote(initial?.voiceNote || '');
-    setPalaceMode(initial?.palaceMode || 'none');
-    setHidePalace(initial?.hidePalace || false);
-  }, [initial, castle.id]);
 
   async function handleCopy() {
     const text = buildCopyText(castle, { castleId: castle.id, recipient, voiceNote, palaceMode, hidePalace });
@@ -273,30 +274,32 @@ function DeliveryCard({ warId, castle, initial, onSaved }: { warId: string; cast
         <input type="hidden" name="castleId" value={castle.id} />
         <div>
           <label className="block text-sm mb-1">المستلم</label>
-          <input name="recipient" value={recipient} onChange={(e) => setRecipient(e.target.value)} className="w-full bg-background border border-border rounded-lg px-3 py-2" />
+          <input name="recipient" value={recipient} onChange={(e) => setRecipient(e.target.value)} disabled={readOnly} className="w-full bg-background border border-border rounded-lg px-3 py-2 disabled:opacity-60" />
         </div>
         <div>
           <label className="block text-sm mb-1">صوتيه/رابط</label>
-          <input name="voiceNote" value={voiceNote} onChange={(e) => setVoiceNote(e.target.value)} className="w-full bg-background border border-border rounded-lg px-3 py-2" />
+          <input name="voiceNote" value={voiceNote} onChange={(e) => setVoiceNote(e.target.value)} disabled={readOnly} className="w-full bg-background border border-border rounded-lg px-3 py-2 disabled:opacity-60" />
         </div>
         <div>
           <label className="block text-sm mb-1">قصر</label>
-          <select name="palaceMode" value={palaceMode} onChange={(e) => setPalaceMode(e.target.value)} className="w-full bg-background border border-border rounded-lg px-3 py-2">
+          <select name="palaceMode" value={palaceMode} onChange={(e) => setPalaceMode(e.target.value)} disabled={readOnly} className="w-full bg-background border border-border rounded-lg px-3 py-2 disabled:opacity-60">
             <option value="none">عرض الكل</option>
             <option value="attack">قصر هجوم</option>
             <option value="defense">قصر دفاع</option>
           </select>
           <label className="flex items-center gap-2 text-sm mt-2">
-            <input type="checkbox" checked={hidePalace} onChange={(e) => setHidePalace(e.target.checked)} />
+            <input type="checkbox" checked={hidePalace} onChange={(e) => setHidePalace(e.target.checked)} disabled={readOnly} />
             إخفاء القصر (إلغاء الخانة بالكامل)
           </label>
         </div>
         {state?.error && <div className="text-red-400 text-sm">{state.error}</div>}
         {state?.success && <div className="text-emerald-400 text-sm">{state.success}</div>}
         <div className="flex items-center gap-2">
-          <button type="submit" disabled={isPending} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm flex items-center gap-2">
-            <Save className="w-4 h-4" /> {isPending ? 'جاري الحفظ...' : 'حفظ'}
-          </button>
+          {!readOnly && (
+            <button type="submit" disabled={isPending} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm flex items-center gap-2">
+              <Save className="w-4 h-4" /> {isPending ? 'جاري الحفظ...' : 'حفظ'}
+            </button>
+          )}
           <button type="button" onClick={handleCopy} className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm flex items-center gap-2">
             <Copy className="w-4 h-4" /> {copied ? 'تم النسخ' : 'نسخ'}
           </button>

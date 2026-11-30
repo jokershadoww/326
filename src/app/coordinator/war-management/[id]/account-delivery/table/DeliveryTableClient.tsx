@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useActionState } from 'react';
 import { saveWarAccountDelivery } from '@/app/actions/account-delivery';
 import { Castle, CASTLE_RANKS, CASTLE_TYPES } from '@/types/castle';
@@ -40,18 +40,17 @@ export default function DeliveryTableClient({
   castles,
   initialDeliveries,
   mode = 'delivered',
+  readOnly = false,
 }: {
   warId: string;
   warName: string;
   castles: Castle[];
   initialDeliveries: Record<string, DeliveryRecord>;
   mode?: 'delivered' | 'undelivered';
+  readOnly?: boolean;
 }) {
   const [deliveries, setDeliveries] = useState<Record<string, DeliveryRecord>>(initialDeliveries || {});
 
-  useEffect(() => {
-    setDeliveries(initialDeliveries || {});
-  }, [initialDeliveries, warId]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [rankFilter, setRankFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
@@ -100,8 +99,17 @@ export default function DeliveryTableClient({
   return (
     <div className="p-6 space-y-6">
       <div className="p-6 rounded-2xl bg-secondary/30 border border-border">
-        <h1 className="text-2xl font-bold">{title} — {warName}</h1>
-        <p className="text-muted-foreground text-sm mt-1">نسخ/تعديل بيانات التسليم.</p>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold">{title} — {warName}</h1>
+          {readOnly && (
+            <span className="px-2 py-1 rounded text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              عرض فقط
+            </span>
+          )}
+        </div>
+        <p className="text-muted-foreground text-sm mt-1">
+          {readOnly ? 'عرض ونسخ بيانات التسليم.' : 'نسخ/تعديل بيانات التسليم.'}
+        </p>
       </div>
 
       {/* Filters */}
@@ -153,9 +161,13 @@ export default function DeliveryTableClient({
                       </button>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <button onClick={() => setEditingId(c.id)} className="p-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400">
-                        <Edit className="w-4 h-4" />
-                      </button>
+                      {!readOnly ? (
+                        <button onClick={() => setEditingId(c.id)} className="p-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400">
+                          <Edit className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -188,7 +200,7 @@ export default function DeliveryTableClient({
         </div>
       )}
 
-      {editingCastle && (
+      {!readOnly && editingCastle && (
         <EditDeliveryModal
           warId={warId}
           castle={editingCastle}

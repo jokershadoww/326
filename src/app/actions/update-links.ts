@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase';
 import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
 import type { UpdateLink } from '@/types/update-link';
 import type { Castle } from '@/types/castle';
+import { canEdit, canView } from '@/lib/permissions';
 
 const COLLECTION = 'updateLinks';
 
@@ -44,6 +45,9 @@ function buildPatch(fields: Partial<Castle>): Partial<Castle> {
 }
 
 export async function createUpdateLink(prevState: any, formData: FormData) {
+  if (!(await canEdit('updateData'))) {
+    return { error: 'ليس لديك صلاحية إنشاء روابط التحديث' };
+  }
   try {
     const name = (formData.get('name') as string)?.trim();
     const expiresAtStr = (formData.get('expiresAt') as string)?.trim();
@@ -87,6 +91,9 @@ const _getUpdateLinksCached = unstable_cache(
 );
 
 export async function getUpdateLinks() {
+  if (!(await canView('updateData'))) {
+    return { error: 'ليس لديك صلاحية الوصول إلى تحديث البيانات' };
+  }
   return _getUpdateLinksCached();
 }
 
@@ -104,6 +111,9 @@ export async function getUpdateLinkById(documentId: string) {
 }
 
 export async function updateUpdateLink(prevState: any, formData: FormData) {
+  if (!(await canEdit('updateData'))) {
+    return { error: 'ليس لديك صلاحية تعديل روابط التحديث' };
+  }
   try {
     const id = (formData.get('id') as string)?.trim();
     if (!id) return { error: 'معرف الرابط مفقود' };
@@ -130,6 +140,9 @@ export async function updateUpdateLink(prevState: any, formData: FormData) {
 }
 
 export async function deleteUpdateLink(prevState: any, formData: FormData) {
+  if (!(await canEdit('updateData'))) {
+    return { error: 'ليس لديك صلاحية حذف روابط التحديث' };
+  }
   try {
     const id = (formData.get('id') as string)?.trim();
     if (!id) return { error: 'معرف الرابط مفقود' };
@@ -220,6 +233,9 @@ export async function getStagingCastles(linkId: string) {
 }
 
 export async function getStagingRecords(linkId: string) {
+  if (!(await canView('updateData'))) {
+    return { error: 'ليس لديك صلاحية الوصول إلى تحديث البيانات', records: [] };
+  }
   try {
     const snapshot = await adminDb.collection('updateLinks').doc(linkId).collection('staging').get();
     const records: StagingRecord[] = snapshot.docs.map((d: FirebaseFirestore.QueryDocumentSnapshot<FirebaseFirestore.DocumentData>) => ({
@@ -249,6 +265,9 @@ export async function submitSingleUpdate(prevState: any, formData: FormData) {
 }
 
 export async function approveStaging(prevState: any, formData: FormData) {
+  if (!(await canEdit('updateData'))) {
+    return { error: 'ليس لديك صلاحية الموافقة على التحديثات' };
+  }
   try {
     const linkId = (formData.get('linkId') as string)?.trim();
     if (!linkId) return { error: 'معرف الرابط مفقود' };
@@ -286,6 +305,9 @@ export async function approveStaging(prevState: any, formData: FormData) {
 }
 
 export async function approveSingle(prevState: any, formData: FormData) {
+  if (!(await canEdit('updateData'))) {
+    return { error: 'ليس لديك صلاحية الموافقة على التحديثات' };
+  }
   try {
     const linkId = (formData.get('linkId') as string)?.trim();
     const castleId = (formData.get('castleId') as string)?.trim();
@@ -316,6 +338,9 @@ export async function approveSingle(prevState: any, formData: FormData) {
 }
 
 export async function rejectSingle(prevState: any, formData: FormData) {
+  if (!(await canEdit('updateData'))) {
+    return { error: 'ليس لديك صلاحية رفض التحديثات' };
+  }
   try {
     const linkId = (formData.get('linkId') as string)?.trim();
     const castleId = (formData.get('castleId') as string)?.trim();

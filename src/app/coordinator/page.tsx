@@ -1,7 +1,23 @@
 import { getAllCastles } from '@/app/actions/castles';
-import { LayoutGrid, Shield, Target, CheckCircle2, Building2 } from 'lucide-react';
+import { LayoutGrid, Shield, Target, CheckCircle2, Building2, Lock } from 'lucide-react';
+import { canView } from '@/lib/permissions';
 
 export default async function CoordinatorPage() {
+  const statsAllowed = await canView('stats');
+  if (!statsAllowed) {
+    return (
+      <div className="p-8 rounded-3xl bg-secondary/30 border border-border">
+        <div className="flex items-center gap-3 mb-3">
+          <Lock className="w-6 h-6 text-muted-foreground" />
+          <h1 className="text-2xl font-bold">الإحصائيات</h1>
+        </div>
+        <p className="text-muted-foreground">
+          ليس لديك صلاحية عرض الإحصائيات. يرجى التواصل مع الأدمن لمنحك الصلاحية.
+        </p>
+      </div>
+    );
+  }
+
   const res = await getAllCastles();
   const castles = res.castles || [];
 

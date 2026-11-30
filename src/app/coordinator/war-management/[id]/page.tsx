@@ -1,11 +1,25 @@
 
 import { getWarById, initializeWarDatabase } from '@/app/actions/wars';
 import Link from 'next/link';
-import { ArrowRight, Database, Calendar, UserCheck, FileBarChart } from 'lucide-react';
+import { ArrowRight, Database, Calendar, UserCheck, FileBarChart, Lock } from 'lucide-react';
 import { notFound } from 'next/navigation';
+import { getCoordinatorPermissionContext } from '@/lib/permissions';
 
 export default async function WarDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { permissions } = await getCoordinatorPermissionContext();
+
+  if (permissions.wars === 'none') {
+    return (
+      <div className="p-8 rounded-3xl bg-secondary/30 border border-border">
+        <div className="flex items-center gap-3 mb-3">
+          <Lock className="w-6 h-6 text-muted-foreground" />
+          <h1 className="text-2xl font-bold">الحروب</h1>
+        </div>
+        <p className="text-muted-foreground">ليس لديك صلاحية الوصول إلى قسم الحروب.</p>
+      </div>
+    );
+  }
   
   // Initialize the "database" for this war
   await initializeWarDatabase(id);
@@ -28,7 +42,8 @@ export default async function WarDetailsPage({ params }: { params: Promise<{ id:
       gradient: "from-blue-500/20 to-cyan-500/20",
       border: "border-blue-500/30",
       hover: "group-hover:border-blue-500/60 group-hover:shadow-blue-500/20",
-      delay: "delay-100"
+      delay: "delay-100",
+      show: permissions.warTable !== 'none',
     },
     {
       title: "تسجيل الحضور",
@@ -38,19 +53,21 @@ export default async function WarDetailsPage({ params }: { params: Promise<{ id:
       gradient: "from-emerald-500/20 to-green-500/20",
       border: "border-emerald-500/30",
       hover: "group-hover:border-emerald-500/60 group-hover:shadow-emerald-500/20",
-      delay: "delay-200"
+      delay: "delay-200",
+      show: true,
     },
     {
       title: "تقارير الحرب",
-      description: "عرض الإحصائيات والنتائج النهائية",
+      description: "ملخص الحضور والتسليم وجدول الحرب",
       icon: <FileBarChart className="w-10 h-10 text-purple-400" />,
-      href: "#reports", // Placeholder
+      href: `/coordinator/war-management/${id}/reports`,
       gradient: "from-purple-500/20 to-pink-500/20",
       border: "border-purple-500/30",
       hover: "group-hover:border-purple-500/60 group-hover:shadow-purple-500/20",
-      delay: "delay-300"
+      delay: "delay-300",
+      show: true,
     }
-  ];
+  ].filter((item) => item.show);
 
   return (
     <div className="min-h-screen bg-[#0f172a] text-slate-200 p-6 relative overflow-hidden">

@@ -3,8 +3,12 @@
 import { adminDb } from '@/lib/firebase';
 import { revalidatePath } from 'next/cache';
 import { getWars } from '@/app/actions/wars';
+import { canEdit, canView } from '@/lib/permissions';
 
 export async function getEnemyTables() {
+  if (!(await canView('wars'))) {
+    return { items: [] };
+  }
   try {
     const warsRes = await getWars();
     const wars = (warsRes as any).wars || [];
@@ -51,6 +55,9 @@ export async function getEnemyTables() {
 }
 
 export async function transferWarToEnemyTable(prevState: any, formData: FormData) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية تعديل جداول الخصوم' };
+  }
   try {
     const warId = (formData.get('warId') as string)?.trim();
     if (!warId) return { error: 'يرجى اختيار حرب' };
@@ -71,6 +78,9 @@ export async function transferWarToEnemyTable(prevState: any, formData: FormData
 }
 
 export async function addEnemyTable(prevState: any, formData: FormData) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية تعديل جداول الخصوم' };
+  }
   try {
     const name = (formData.get('name') as string)?.trim();
     if (!name) return { error: 'يرجى إدخال رقم/اسم' };
@@ -89,6 +99,9 @@ export async function addEnemyTable(prevState: any, formData: FormData) {
 }
 
 export async function updateEnemyTable(prevState: any, formData: FormData) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية تعديل جداول الخصوم' };
+  }
   try {
     const id = (formData.get('id') as string)?.trim();
     const name = (formData.get('name') as string)?.trim();
@@ -103,6 +116,9 @@ export async function updateEnemyTable(prevState: any, formData: FormData) {
 }
 
 export async function saveEnemyTable(id: string, data: any) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية تعديل جداول الخصوم' };
+  }
   try {
     await adminDb.collection('enemyTables').doc(id).set(data, { merge: true });
     revalidatePath(`/coordinator/enemy-tables/${id}`);
@@ -114,6 +130,9 @@ export async function saveEnemyTable(id: string, data: any) {
 }
 
 export async function deleteEnemyTable(prevState: any, formData: FormData) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية تعديل جداول الخصوم' };
+  }
   try {
     const id = (formData.get('id') as string)?.trim();
     if (!id) return { error: 'معرف غير موجود' };

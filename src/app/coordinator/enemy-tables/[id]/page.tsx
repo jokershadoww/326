@@ -1,6 +1,8 @@
 import { adminDb } from '@/lib/firebase';
 import { getWarSchedule } from '@/app/actions/war-schedule';
 import EnemyTableDetailClient from './EnemyTableDetailClient';
+import { getCoordinatorPermissionContext } from '@/lib/permissions';
+import { Lock } from 'lucide-react';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -8,6 +10,20 @@ interface PageProps {
 
 export default async function EnemyTableDetailPage({ params }: PageProps) {
   const { id } = await params;
+  const { permissions } = await getCoordinatorPermissionContext();
+
+  if (permissions.wars === 'none') {
+    return (
+      <div className="p-8 rounded-3xl bg-secondary/30 border border-border">
+        <div className="flex items-center gap-3 mb-3">
+          <Lock className="w-6 h-6 text-muted-foreground" />
+          <h1 className="text-2xl font-bold">جداول الخصوم</h1>
+        </div>
+        <p className="text-muted-foreground">ليس لديك صلاحية الوصول إلى جداول الخصوم.</p>
+      </div>
+    );
+  }
+
   const doc = await adminDb.collection('enemyTables').doc(id).get();
   if (!doc.exists) {
     return <div className="p-6 text-red-400">الجدول غير موجود</div>;
@@ -56,6 +72,7 @@ export default async function EnemyTableDetailPage({ params }: PageProps) {
       name={data.name}
       initialPlatforms={platforms || []}
       initialTiles={tiles || []}
+      readOnly={permissions.wars !== 'edit'}
     />
   );
 }

@@ -2,6 +2,11 @@ import CoordinatorShell from './Shell';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { adminAuth } from '@/lib/firebase';
+import {
+  CoordinatorPermissions,
+  FULL_COORDINATOR_PERMISSIONS,
+  normalizePermissions,
+} from '@/types/permissions';
  
 export default async function CoordinatorLayout({
   children,
@@ -16,6 +21,8 @@ export default async function CoordinatorLayout({
   if (!role || !email || !sessionIdCookie) {
     redirect('/login');
   }
+
+  let permissions: CoordinatorPermissions = FULL_COORDINATOR_PERMISSIONS;
  
   try {
     const user = await adminAuth.getUserByEmail(email);
@@ -31,6 +38,7 @@ export default async function CoordinatorLayout({
     if (!currentSessionId || currentSessionId !== sessionIdCookie) {
       redirect('/login');
     }
+    permissions = normalizePermissions(claims.permissions);
     const ownerUid = claims.ownerAdminUid as string | undefined;
     const ownerEmail = (claims.ownerAdminEmail as string | undefined)?.toLowerCase();
     if (ownerUid || ownerEmail) {
@@ -52,5 +60,5 @@ export default async function CoordinatorLayout({
     redirect('/login');
   }
  
-  return <CoordinatorShell>{children}</CoordinatorShell>;
+  return <CoordinatorShell permissions={permissions}>{children}</CoordinatorShell>;
 }

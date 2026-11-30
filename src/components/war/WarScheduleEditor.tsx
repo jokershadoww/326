@@ -18,9 +18,10 @@ interface Props {
   war: War;
   initialSchedule: WarSchedule | null;
   castles: Castle[];
+  readOnly?: boolean;
 }
 
-export default function WarScheduleEditor({ war, initialSchedule, castles }: Props) {
+export default function WarScheduleEditor({ war, initialSchedule, castles, readOnly = false }: Props) {
   const [schedule, setSchedule] = useState<WarSchedule>({
     warId: war.id,
     enemyPlatforms: [],
@@ -36,7 +37,7 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
   const platformsTableRef = useRef<HTMLDivElement>(null);
   const tilesTableRef = useRef<HTMLDivElement>(null);
   const supersTableRef = useRef<HTMLDivElement>(null);
-  const [platformsEditing, setPlatformsEditing] = useState(true);
+  const [platformsEditing, setPlatformsEditing] = useState(!readOnly);
   const [platformSettingsOpen, setPlatformSettingsOpen] = useState(false);
   const [platformColumns, setPlatformColumns] = useState<Record<string, boolean>>({
     name: true,
@@ -47,7 +48,7 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
     superCounter: true,
     notes: true,
   });
-  const [tilesEditing, setTilesEditing] = useState(true);
+  const [tilesEditing, setTilesEditing] = useState(!readOnly);
   const [tilesSettingsOpen, setTilesSettingsOpen] = useState(false);
   const [tilesColumns, setTilesColumns] = useState<Record<string, boolean>>({
     name: true,
@@ -58,7 +59,7 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
     barracksPiercing: true,
     zeroing: true,
   });
-  const [supersEditing, setSupersEditing] = useState(true);
+  const [supersEditing, setSupersEditing] = useState(!readOnly);
   const [supersSettingsOpen, setSupersSettingsOpen] = useState(false);
   const [supersColumns, setSupersColumns] = useState<Record<string, boolean>>({
     platform: true,
@@ -512,14 +513,18 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <Settings className="w-4 h-4" />
                 <span className="text-sm font-bold">ضبط</span>
               </button>
-              <button 
-                onClick={addPlatform}
-                disabled={!platformsEditing}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 transition-all border border-blue-500/20 hover:border-blue-500/40 disabled:opacity-50"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="text-sm font-bold">إضافة منصة</span>
-              </button>
+              {!readOnly && (
+                <>
+                  <button 
+                    onClick={addPlatform}
+                    disabled={!platformsEditing}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 transition-all border border-blue-500/20 hover:border-blue-500/40 disabled:opacity-50"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span className="text-sm font-bold">إضافة منصة</span>
+                  </button>
+                </>
+              )}
               <button
                 onClick={() => captureTable('platforms')}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition-all border border-white/10 hover:border-white/20"
@@ -527,28 +532,32 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <Download className="w-4 h-4" />
                 <span className="text-sm font-bold">تحميل صورة</span>
               </button>
-              <button
-                onClick={savePlatforms}
-                disabled={isSaving}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40"
-              >
-                <Save className="w-4 h-4" />
-                <span className="text-sm font-bold">حفظ</span>
-              </button>
-              <button
-                onClick={() => setPlatformsEditing(e => !e)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all border ${platformsEditing ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20' : 'bg-slate-800/70 text-slate-300 border-white/10 hover:bg-slate-700/70'}`}
-              >
-                <Edit2 className="w-4 h-4" />
-                <span className="text-sm font-bold">تعديل</span>
-              </button>
-              <button
-                onClick={clearPlatforms}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all border border-red-500/20 hover:border-red-500/40"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="text-sm font-bold">حذف</span>
-              </button>
+              {!readOnly && (
+                <>
+                  <button
+                    onClick={savePlatforms}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span className="text-sm font-bold">حفظ</span>
+                  </button>
+                  <button
+                    onClick={() => setPlatformsEditing(e => !e)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all border ${platformsEditing ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20' : 'bg-slate-800/70 text-slate-300 border-white/10 hover:bg-slate-700/70'}`}
+                  >
+                    <Edit2 className="w-4 h-4" />
+                    <span className="text-sm font-bold">تعديل</span>
+                  </button>
+                  <button
+                    onClick={clearPlatforms}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all border border-red-500/20 hover:border-red-500/40"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span className="text-sm font-bold">حذف</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
           
@@ -656,7 +665,7 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <button onClick={addPlatform} className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 py-1 px-3 rounded hover:bg-blue-500/10 transition-colors">
                    <Plus className="w-3 h-3" /> إضافة منصة أخرى
                 </button>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pointer-events-auto">
                   <button 
                     onClick={() => setPlatformsPage(p => Math.max(1, p - 1))} 
                     className="text-xs px-3 py-1 rounded bg-white/5 hover:bg-white/10 text-slate-300 disabled:opacity-50"
@@ -678,9 +687,11 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
           </div>
           
           <div className="sm:hidden">
-            <button onClick={addPlatform} className="btn btn-block btn-primary">
-              <Plus className="w-4 h-4" /> إضافة منصة
-            </button>
+            {!readOnly && (
+              <button onClick={addPlatform} className="btn btn-block btn-primary">
+                <Plus className="w-4 h-4" /> إضافة منصة
+              </button>
+            )}
             <button onClick={() => captureTable('platforms')} className="btn btn-block mt-2">
               <Download className="w-4 h-4" /> تحميل صورة
             </button>
@@ -707,14 +718,16 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <Settings className="w-4 h-4" />
                 <span className="text-sm font-bold">ضبط</span>
               </button>
-              <button 
-                onClick={addTile}
-                disabled={!tilesEditing}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40 disabled:opacity-50"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="text-sm font-bold">إضافة أرضية</span>
-              </button>
+              {!readOnly && (
+                <button 
+                  onClick={addTile}
+                  disabled={!tilesEditing}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40 disabled:opacity-50"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="text-sm font-bold">إضافة أرضية</span>
+                </button>
+              )}
               <button
                 onClick={() => captureTable('tiles')}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition-all border border-white/10 hover:border-white/20"
@@ -722,28 +735,32 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <Download className="w-4 h-4" />
                 <span className="text-sm font-bold">تحميل صورة</span>
               </button>
-              <button
-                onClick={saveTiles}
-                disabled={isSaving}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40"
-              >
-                <Save className="w-4 h-4" />
-                <span className="text-sm font-bold">حفظ</span>
-              </button>
-              <button
-                onClick={() => setTilesEditing(e => !e)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all border ${tilesEditing ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20' : 'bg-slate-800/70 text-slate-300 border-white/10 hover:bg-slate-700/70'}`}
-              >
-                <Edit2 className="w-4 h-4" />
-                <span className="text-sm font-bold">تعديل</span>
-              </button>
-              <button
-                onClick={clearTiles}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all border border-red-500/20 hover:border-red-500/40"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="text-sm font-bold">حذف</span>
-              </button>
+              {!readOnly && (
+                <>
+                  <button
+                    onClick={saveTiles}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span className="text-sm font-bold">حفظ</span>
+                  </button>
+                  <button
+                    onClick={() => setTilesEditing(e => !e)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all border ${tilesEditing ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20' : 'bg-slate-800/70 text-slate-300 border-white/10 hover:bg-slate-700/70'}`}
+                  >
+                    <Edit2 className="w-4 h-4" />
+                    <span className="text-sm font-bold">تعديل</span>
+                  </button>
+                  <button
+                    onClick={clearTiles}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all border border-red-500/20 hover:border-red-500/40"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span className="text-sm font-bold">حذف</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -832,7 +849,7 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <button onClick={addTile} className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 py-1 px-3 rounded hover:bg-emerald-500/10 transition-colors">
                    <Plus className="w-3 h-3" /> إضافة أرضية أخرى
                 </button>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pointer-events-auto">
                   <button 
                     onClick={() => setTilesPage(p => Math.max(1, p - 1))} 
                     className="text-xs px-3 py-1 rounded bg-white/5 hover:bg-white/10 text-slate-300 disabled:opacity-50"
@@ -854,9 +871,11 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
           </div>
           
            <div className="sm:hidden">
-            <button onClick={addTile} className="btn btn-block btn-accent">
-              <Plus className="w-4 h-4" /> إضافة أرضية
-            </button>
+            {!readOnly && (
+              <button onClick={addTile} className="btn btn-block btn-accent">
+                <Plus className="w-4 h-4" /> إضافة أرضية
+              </button>
+            )}
             <button onClick={() => captureTable('tiles')} className="btn btn-block mt-2">
               <Download className="w-4 h-4" /> تحميل صورة
             </button>
@@ -883,14 +902,16 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <Settings className="w-4 h-4" />
                 <span className="text-sm font-bold">ضبط</span>
               </button>
-              <button 
-                onClick={addSuper}
-                disabled={!supersEditing}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 transition-all border border-purple-500/20 hover:border-purple-500/40 disabled:opacity-50"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="text-sm font-bold">إضافة سوبر</span>
-              </button>
+              {!readOnly && (
+                <button 
+                  onClick={addSuper}
+                  disabled={!supersEditing}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 transition-all border border-purple-500/20 hover:border-purple-500/40 disabled:opacity-50"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="text-sm font-bold">إضافة سوبر</span>
+                </button>
+              )}
               <button
                 onClick={() => captureTable('supers')}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition-all border border-white/10 hover:border-white/20"
@@ -898,28 +919,32 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <Download className="w-4 h-4" />
                 <span className="text-sm font-bold">تحميل صورة</span>
               </button>
-              <button
-                onClick={saveSupers}
-                disabled={isSaving}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40"
-              >
-                <Save className="w-4 h-4" />
-                <span className="text-sm font-bold">حفظ</span>
-              </button>
-              <button
-                onClick={() => setSupersEditing(e => !e)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all border ${supersEditing ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20' : 'bg-slate-800/70 text-slate-300 border-white/10 hover:bg-slate-700/70'}`}
-              >
-                <Edit2 className="w-4 h-4" />
-                <span className="text-sm font-bold">تعديل</span>
-              </button>
-              <button
-                onClick={clearSupers}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all border border-red-500/20 hover:border-red-500/40"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="text-sm font-bold">حذف</span>
-              </button>
+              {!readOnly && (
+                <>
+                  <button
+                    onClick={saveSupers}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all border border-emerald-500/20 hover:border-emerald-500/40"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span className="text-sm font-bold">حفظ</span>
+                  </button>
+                  <button
+                    onClick={() => setSupersEditing(e => !e)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all border ${supersEditing ? 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20' : 'bg-slate-800/70 text-slate-300 border-white/10 hover:bg-slate-700/70'}`}
+                  >
+                    <Edit2 className="w-4 h-4" />
+                    <span className="text-sm font-bold">تعديل</span>
+                  </button>
+                  <button
+                    onClick={clearSupers}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all border border-red-500/20 hover:border-red-500/40"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span className="text-sm font-bold">حذف</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -995,7 +1020,7 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
                 <button onClick={addSuper} className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1 py-1 px-3 rounded hover:bg-purple-500/10 transition-colors">
                    <Plus className="w-3 h-3" /> إضافة سوبر آخر
                 </button>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pointer-events-auto">
                   <button 
                     onClick={() => setSupersPage(p => Math.max(1, p - 1))} 
                     className="text-xs px-3 py-1 rounded bg-white/5 hover:bg-white/10 text-slate-300 disabled:opacity-50"
@@ -1017,9 +1042,11 @@ export default function WarScheduleEditor({ war, initialSchedule, castles }: Pro
           </div>
           
            <div className="sm:hidden">
-            <button onClick={addSuper} className="btn btn-block btn-secondary">
-              <Plus className="w-4 h-4" /> إضافة سوبر
-            </button>
+            {!readOnly && (
+              <button onClick={addSuper} className="btn btn-block btn-secondary">
+                <Plus className="w-4 h-4" /> إضافة سوبر
+              </button>
+            )}
             <button onClick={() => captureTable('supers')} className="btn btn-block mt-2">
               <Download className="w-4 h-4" /> تحميل صورة
             </button>

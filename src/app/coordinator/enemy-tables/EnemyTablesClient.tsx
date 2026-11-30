@@ -7,7 +7,7 @@ import { addEnemyTable, updateEnemyTable, deleteEnemyTable } from '@/app/actions
 import Modal from '@/components/ui/Modal';
 import { Edit, Trash2, LogIn, Plus } from 'lucide-react';
 
-export default function EnemyTablesClient({ tables: initialTables }: { tables: any[] }) {
+export default function EnemyTablesClient({ tables: initialTables, readOnly = false }: { tables: any[]; readOnly?: boolean }) {
   const router = useRouter();
   const [tables, setTables] = useState<any[]>(initialTables || []);
   const [search, setSearch] = useState('');
@@ -23,7 +23,14 @@ export default function EnemyTablesClient({ tables: initialTables }: { tables: a
   return (
     <div className="p-6 space-y-6">
       <div className="p-6 rounded-2xl bg-secondary/30 border border-border space-y-3">
-        <h1 className="text-2xl font-bold">جداول الخصوم</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold">جداول الخصوم</h1>
+          {readOnly && (
+            <span className="px-2 py-1 rounded text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              عرض فقط
+            </span>
+          )}
+        </div>
         <input
           type="text"
           placeholder="بحث"
@@ -33,14 +40,16 @@ export default function EnemyTablesClient({ tables: initialTables }: { tables: a
         />
       </div>
 
-      <div className="flex justify-end">
-        <button
-          onClick={() => setAddOpen(true)}
-          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" /> إضافة مملكة
-        </button>
-      </div>
+      {!readOnly && (
+        <div className="flex justify-end">
+          <button
+            onClick={() => setAddOpen(true)}
+            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" /> إضافة مملكة
+          </button>
+        </div>
+      )}
 
       {msg && <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm">{msg}</div>}
 
@@ -58,29 +67,33 @@ export default function EnemyTablesClient({ tables: initialTables }: { tables: a
               >
                 <LogIn className="w-4 h-4" />
               </a>
-              <button
-                onClick={() => setEditing(t)}
-                className="p-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400"
-                title="تعديل"
-              >
-                <Edit className="w-4 h-4" />
-              </button>
-              <form
-                action={async (fd) => {
-                  await deleteEnemyTable(null as any, fd);
-                  setTables((prev) => prev.filter((x) => x.id !== t.id));
-                  setMsg('تم الحذف من جداول الخصوم');
-                }}
-              >
-                <input type="hidden" name="id" value={t.id} />
-                <button
-                  type="submit"
-                  className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400"
-                  title="حذف"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </form>
+              {!readOnly && (
+                <>
+                  <button
+                    onClick={() => setEditing(t)}
+                    className="p-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400"
+                    title="تعديل"
+                  >
+                    <Edit className="w-4 h-4" />
+                  </button>
+                  <form
+                    action={async (fd) => {
+                      await deleteEnemyTable(null as any, fd);
+                      setTables((prev) => prev.filter((x) => x.id !== t.id));
+                      setMsg('تم الحذف من جداول الخصوم');
+                    }}
+                  >
+                    <input type="hidden" name="id" value={t.id} />
+                    <button
+                      type="submit"
+                      className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400"
+                      title="حذف"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
           </div>
         ))}
@@ -89,7 +102,7 @@ export default function EnemyTablesClient({ tables: initialTables }: { tables: a
         )}
       </div>
 
-      {editing && (
+      {!readOnly && editing && (
         <EditModal
           table={editing}
           onClose={() => setEditing(null)}
@@ -101,7 +114,7 @@ export default function EnemyTablesClient({ tables: initialTables }: { tables: a
         />
       )}
 
-      {addOpen && (
+      {!readOnly && addOpen && (
         <AddModal
           onClose={() => setAddOpen(false)}
           onSaved={(name, newId) => {

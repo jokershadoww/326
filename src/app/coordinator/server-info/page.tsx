@@ -1,5 +1,7 @@
 import { getCastles } from '@/app/actions/castles';
 import CastleManagement from '@/components/castles/CastleManagement';
+import { getCoordinatorPermissionContext } from '@/lib/permissions';
+import { Lock } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,11 +10,29 @@ interface PageProps {
 }
 
 export default async function ServerInfoPage({ searchParams }: PageProps) {
+  const { permissions } = await getCoordinatorPermissionContext();
+
+  if (permissions.serverInfo === 'none' || permissions.info === 'none') {
+    return (
+      <div className="p-8 rounded-3xl bg-secondary/30 border border-border">
+        <div className="flex items-center gap-3 mb-3">
+          <Lock className="w-6 h-6 text-muted-foreground" />
+          <h1 className="text-2xl font-bold">معلومات السيرفر</h1>
+        </div>
+        <p className="text-muted-foreground">
+          ليس لديك صلاحية الوصول إلى قسم معلومات السيرفر.
+        </p>
+      </div>
+    );
+  }
+
   const resolvedSearchParams = await searchParams;
   const page = Number(resolvedSearchParams.page) || 1;
   const limit = 10;
   
   const { castles, totalPages, error, totals } = await getCastles(page, limit) as any;
+
+  const canEditData = permissions.info === 'edit' && permissions.serverInfo === 'edit';
 
   return (
     <div className="space-y-8">
@@ -31,6 +51,8 @@ export default async function ServerInfoPage({ searchParams }: PageProps) {
           totalPages={totalPages ?? 1} 
           currentPage={page}
           totals={totals}
+          readOnly={!canEditData}
+          canUpdateData={permissions.updateData}
         />
       )}
     </div>

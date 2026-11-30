@@ -1,19 +1,24 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { listAdmins, setAdminRoleByEmail } from '@/app/actions/admins';
+import { listAdmins } from '@/app/actions/admins';
 import AdminActions from './AdminActions';
 import { logoutSuperAdmin } from '@/app/actions/super-admin-auth';
 import CreateAdminForm from './CreateAdminForm';
+import PromoteAdminForm from './PromoteAdminForm';
+import { isSuperAdmin } from '@/lib/super-admin-session';
 
 export default async function SuperAdminPage() {
-  const cookieStore = await cookies();
-  const sa = cookieStore.get('super_admin_session')?.value;
-  if (sa !== '1') {
+  if (!(await isSuperAdmin())) {
     redirect('/super-admin/login');
   }
   const adminsRes = await listAdmins();
-  const admins = adminsRes.users || [];
-  const errorMsg = (adminsRes as any).error;
+  const admins: Array<{
+    uid: string;
+    email?: string;
+    displayName?: string;
+    createdAt?: string;
+    disabled: boolean;
+  }> = 'users' in adminsRes ? adminsRes.users : [];
+  const errorMsg = 'error' in adminsRes ? adminsRes.error : undefined;
 
   return (
     <div className="p-6 space-y-6">
@@ -43,18 +48,7 @@ export default async function SuperAdminPage() {
               </summary>
               <div className="absolute z-10 mt-2 right-0 w-[min(92vw,420px)] p-4 rounded-xl bg-background border border-border shadow-xl">
                 <h3 className="text-sm font-semibold mb-3">أدخل البريد لترقية الحساب إلى أدمن</h3>
-                <form action={setAdminRoleByEmail} className="space-y-3">
-                  <input
-                    name="email"
-                    type="email"
-                    required
-                    placeholder="example@domain.com"
-                    className="w-full bg-secondary/50 border border-border rounded-lg py-2.5 px-3 outline-none"
-                  />
-                  <button className="px-4 py-2 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/25">
-                    ترقية
-                  </button>
-                </form>
+                <PromoteAdminForm />
               </div>
             </details>
             <form action={logoutSuperAdmin}>
@@ -86,7 +80,7 @@ export default async function SuperAdminPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-sm">
-              {admins.map((u: any) => (
+              {admins.map((u) => (
                 <tr key={u.uid} className="hover:bg-white/5 transition-colors">
                   <td className="px-4 py-3 font-medium">{u.displayName || 'بدون اسم'}</td>
                   <td className="px-4 py-3 text-muted-foreground font-mono">{u.email}</td>
@@ -106,7 +100,13 @@ export default async function SuperAdminPage() {
                   </td>
                   <td className="px-2 py-2">
                     <div className="flex items-center justify-center">
-                      <AdminActions uid={u.uid} email={u.email || ''} isSuper={false} />
+                      <AdminActions
+                        key={u.email || u.uid}
+                        uid={u.uid}
+                        email={u.email || ''}
+                        displayName={u.displayName || ''}
+                        isSuper={false}
+                      />
                     </div>
                   </td>
                 </tr>

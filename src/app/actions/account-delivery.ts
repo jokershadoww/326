@@ -2,8 +2,12 @@
 
 import { adminDb } from '@/lib/firebase';
 import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
+import { canEdit } from '@/lib/permissions';
 
 export async function updateCastleDeliveryFields(prevState: any, formData: FormData) {
+  if (!(await canEdit('accounts'))) {
+    return { error: 'ليس لديك صلاحية تعديل بيانات التسليم' };
+  }
   try {
     const id = (formData.get('id') as string)?.trim();
     if (!id) return { error: 'معرف القلعة مفقود' };
@@ -51,6 +55,9 @@ export async function getWarAccountDeliveries(warId: string) {
 }
 
 export async function saveWarDeliverySettings(prevState: any, formData: FormData) {
+  if (!(await canEdit('accounts'))) {
+    return { error: 'ليس لديك صلاحية تعديل إعدادات التسليم' };
+  }
   try {
     const warId = (formData.get('warId') as string)?.trim();
     if (!warId) return { error: 'معرف الحرب مفقود' };
@@ -111,6 +118,9 @@ export async function saveWarDeliverySettings(prevState: any, formData: FormData
 }
 
 export async function saveWarAccountDelivery(prevState: any, formData: FormData) {
+  if (!(await canEdit('accounts'))) {
+    return { error: 'ليس لديك صلاحية تعديل التسليم' };
+  }
   try {
     const warId = (formData.get('warId') as string)?.trim();
     const castleId = (formData.get('castleId') as string)?.trim();

@@ -5,6 +5,7 @@ import { AttendanceRecord } from '@/types/attendance';
 import { Castle } from '@/types/castle';
 import { getAllCastles } from '@/app/actions/castles';
 import { revalidatePath } from 'next/cache';
+import { canEdit } from '@/lib/permissions';
 
 const WARS_COLLECTION = 'wars';
 
@@ -88,6 +89,9 @@ export async function getAvailableCastles(warId: string) {
 
 
 export async function resetAttendance(warId: string, castleId: string) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية إعادة تعيين الحضور' };
+  }
   try {
     await adminDb.collection('wars').doc(warId).collection('attendance').doc(castleId).delete();
     revalidatePath(`/coordinator/war-management/${warId}/attendance`);

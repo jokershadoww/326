@@ -30,7 +30,8 @@
                name="username"
                type="text"
                required
-               placeholder="omar46"
+               placeholder="أدخل اسم المستخدم"
+               autoComplete="username"
                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-zinc-600 focus:ring-2 focus:ring-primary/50 outline-none transition-all"
              />
            </div>
@@ -42,6 +43,7 @@
                type="password"
                required
                placeholder="••••••••"
+                autoComplete="current-password"
                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-zinc-600 focus:ring-2 focus:ring-primary/50 outline-none transition-all"
              />
            </div>

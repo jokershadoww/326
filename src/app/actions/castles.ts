@@ -3,6 +3,7 @@
 import { adminDb } from '@/lib/firebase';
 import { Castle, CastleRank, CastleType } from '@/types/castle';
 import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
+import { canEdit } from '@/lib/permissions';
 
 const COLLECTION_NAME = 'castles';
 
@@ -76,6 +77,9 @@ export async function getAllCastles() {
 }
 
 export async function createCastle(prevState: any, formData: FormData) {
+  if (!(await canEdit('info')) || !(await canEdit('serverInfo'))) {
+    return { error: 'ليس لديك صلاحية إضافة القلاع' };
+  }
   try {
     const data: Omit<Castle, 'id' | 'createdAt'> = {
       name: formData.get('name') as string,
@@ -124,6 +128,9 @@ export async function createCastle(prevState: any, formData: FormData) {
 }
 
 export async function updateCastle(prevState: any, formData: FormData) {
+  if (!(await canEdit('info')) || !(await canEdit('serverInfo'))) {
+    return { error: 'ليس لديك صلاحية تعديل القلاع' };
+  }
   try {
     const id = formData.get('id') as string;
     if (!id) return { error: 'معرف القلعة مفقود' };
@@ -167,6 +174,9 @@ export async function updateCastle(prevState: any, formData: FormData) {
 }
 
 export async function deleteCastle(id: string) {
+  if (!(await canEdit('info')) || !(await canEdit('serverInfo'))) {
+    return { error: 'ليس لديك صلاحية حذف القلاع' };
+  }
   try {
     await adminDb.collection(COLLECTION_NAME).doc(id).delete();
     revalidatePath('/coordinator/server-info');

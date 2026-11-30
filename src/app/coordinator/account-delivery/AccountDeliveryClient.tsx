@@ -19,7 +19,7 @@ function buildCopyText(c: Castle) {
   ].join('\n');
 }
 
-export default function AccountDeliveryClient({ castles: initial }: { castles: Castle[] }) {
+export default function AccountDeliveryClient({ castles: initial, readOnly = false }: { castles: Castle[]; readOnly?: boolean }) {
   const router = useRouter();
   const [castles, setCastles] = useState<Castle[]>(initial);
   const [rankFilter, setRankFilter] = useState<string>('all');
@@ -70,7 +70,14 @@ export default function AccountDeliveryClient({ castles: initial }: { castles: C
   return (
     <div className="space-y-6">
       <div className="p-6 rounded-2xl bg-secondary/30 border border-border">
-        <h1 className="text-2xl font-bold">تسليم الحسابات</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold">تسليم الحسابات</h1>
+          {readOnly && (
+            <span className="px-2 py-1 rounded text-xs bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              عرض فقط
+            </span>
+          )}
+        </div>
         <p className="text-muted-foreground text-sm mt-1">إدارة بيانات تسلیم حسابات القلاع.</p>
       </div>
 
@@ -109,9 +116,11 @@ export default function AccountDeliveryClient({ castles: initial }: { castles: C
                 <h3 className="font-bold text-lg">{c.name}</h3>
                 <p className="text-xs text-muted-foreground">{CASTLE_RANKS[c.rank]} — {CASTLE_TYPES[c.type]}</p>
               </div>
-              <button onClick={() => setEditing(c)} className="p-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400">
-                <Edit className="w-4 h-4" />
-              </button>
+              {!readOnly && (
+                <button onClick={() => setEditing(c)} className="p-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400">
+                  <Edit className="w-4 h-4" />
+                </button>
+              )}
             </div>
             <div className="text-sm space-y-1">
               <p>مدرع الرماه: <span className="font-mono">{c.archersArmor || 0}</span></p>

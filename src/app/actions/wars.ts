@@ -3,6 +3,7 @@
 import { adminDb } from '@/lib/firebase';
 import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
 import type { War, WarType } from '@/types/war';
+import { canEdit, canView } from '@/lib/permissions';
 
 const COLLECTION_NAME = 'wars';
 
@@ -37,6 +38,9 @@ export async function getWars() {
 }
 
 export async function createWar(prevState: any, formData: FormData) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية إنشاء الحروب' };
+  }
   try {
     const type = formData.get('type') as WarType;
     const name = (formData.get('name') as string)?.trim();
@@ -86,6 +90,9 @@ export async function getWarById(id: string) {
 }
 
 export async function initializeWarDatabase(warId: string) {
+  if (!(await canView('wars'))) {
+    return { error: 'ليس لديك صلاحية الوصول إلى الحروب' };
+  }
   try {
     const warRef = adminDb.collection(COLLECTION_NAME).doc(warId);
     const warDoc = await warRef.get();
@@ -121,6 +128,9 @@ export async function initializeWarDatabase(warId: string) {
 }
 
 export async function deleteWar(id: string) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية حذف الحروب' };
+  }
   try {
     await adminDb.collection(COLLECTION_NAME).doc(id).delete();
     revalidatePath('/coordinator/war-management');
@@ -133,6 +143,9 @@ export async function deleteWar(id: string) {
 }
 
 export async function updateWar(id: string, formData: FormData) {
+  if (!(await canEdit('wars'))) {
+    return { error: 'ليس لديك صلاحية تعديل الحروب' };
+  }
   try {
     const type = formData.get('type') as WarType;
     const name = (formData.get('name') as string)?.trim();

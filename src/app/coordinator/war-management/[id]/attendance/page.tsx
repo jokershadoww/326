@@ -2,11 +2,12 @@
 import { getAllCastles } from '@/app/actions/castles';
 import { getWarAttendance, resetAttendanceFormAction } from '@/app/actions/attendance';
 import { getWarById } from '@/app/actions/wars';
-import { Check, X, RotateCcw } from 'lucide-react';
+import { Check, X, RotateCcw, Lock } from 'lucide-react';
 import Link from 'next/link';
 import CopyLinkButton from './CopyLinkButton';
 import DownloadPDFButton from './DownloadPDFButton';
 import { Toaster } from 'react-hot-toast';
+import { getCoordinatorPermissionContext } from '@/lib/permissions';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -15,6 +16,21 @@ interface PageProps {
 
 export default async function AttendancePage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { permissions } = await getCoordinatorPermissionContext();
+
+  if (permissions.wars === 'none') {
+    return (
+      <div className="p-8 rounded-3xl bg-secondary/30 border border-border">
+        <div className="flex items-center gap-3 mb-3">
+          <Lock className="w-6 h-6 text-muted-foreground" />
+          <h1 className="text-2xl font-bold">تسجيل الحضور</h1>
+        </div>
+        <p className="text-muted-foreground">ليس لديك صلاحية الوصول إلى قسم الحروب.</p>
+      </div>
+    );
+  }
+
+  const canReset = permissions.wars === 'edit';
   const pageParam = searchParams ? (await searchParams).page : undefined;
   const page = Math.max(1, parseInt(pageParam || '1', 10) || 1);
   const pageSize = 10;
@@ -102,7 +118,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
                     <td className="px-4 py-3 text-slate-400" dir="ltr">
                       <div className="flex items-center justify-end gap-2">
                         {attended ? new Date(record.timestamp).toLocaleString('ar-EG') : '-'}
-                        {attended && (
+                        {attended && canReset && (
                           <form action={resetAttendanceFormAction}>
                             <input type="hidden" name="warId" value={id} />
                             <input type="hidden" name="castleId" value={castle.id} />

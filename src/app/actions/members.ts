@@ -4,6 +4,11 @@ import { adminAuth } from '@/lib/firebase';
 import { cookies } from 'next/headers';
 import { revalidatePath, updateTag, unstable_cache } from 'next/cache';
 import type { UserRecord } from 'firebase-admin/auth';
+import {
+  FULL_COORDINATOR_PERMISSIONS,
+  normalizePermissions,
+} from '@/types/permissions';
+import { isAdminAccount } from '@/lib/permissions';
 
 const _getMembersCached = unstable_cache(
   async () => {
@@ -32,10 +37,16 @@ const _getMembersCached = unstable_cache(
 );
 
 export async function getMembers() {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
   return _getMembersCached();
 }
 
 export async function createMember(prevState: any, formData: FormData) {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
   const displayName = formData.get('displayName') as string;
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
@@ -70,6 +81,9 @@ export async function createMember(prevState: any, formData: FormData) {
     } catch {}
 
     const claims: Record<string, any> = { role };
+    if (role === 'coordinator') {
+      claims.permissions = FULL_COORDINATOR_PERMISSIONS;
+    }
     if (ownerAdminUid) claims.ownerAdminUid = ownerAdminUid;
     if (ownerAdminEmail) claims.ownerAdminEmail = ownerAdminEmail;
     await adminAuth.setCustomUserClaims(userRecord.uid, claims);
@@ -87,6 +101,9 @@ export async function createMember(prevState: any, formData: FormData) {
 }
 
 export async function updateMember(prevState: any, formData: FormData) {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
   const uid = formData.get('uid') as string;
   const displayName = formData.get('displayName') as string;
   const role = formData.get('role') as string;
@@ -118,7 +135,41 @@ export async function updateMember(prevState: any, formData: FormData) {
   }
 }
 
+export async function updateMemberPermissions(prevState: any, formData: FormData) {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
+
+  const uid = formData.get('uid') as string;
+  const permissionsRaw = formData.get('permissions') as string;
+
+  if (!uid || !permissionsRaw) {
+    return { error: 'بيانات الصلاحيات مفقودة' };
+  }
+
+  try {
+    const parsed = JSON.parse(permissionsRaw);
+    const permissions = normalizePermissions(parsed);
+    const userRecord = await adminAuth.getUser(uid);
+    const currentClaims = userRecord.customClaims || {};
+    await adminAuth.setCustomUserClaims(uid, {
+      ...currentClaims,
+      permissions,
+    });
+
+    revalidatePath('/admin/players');
+    updateTag('members');
+    return { success: 'تم حفظ الصلاحيات بنجاح' };
+  } catch (error) {
+    console.error('Error updating member permissions:', error);
+    return { error: 'حدث خطأ أثناء حفظ الصلاحيات' };
+  }
+}
+
 export async function disableMemberAction(prevState: any, formData: FormData) {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
   const uid = formData.get('uid') as string;
   const role = formData.get('role') as string;
   if (!uid) return { error: 'معرف المستخدم مفقود' };
@@ -135,6 +186,9 @@ export async function disableMemberAction(prevState: any, formData: FormData) {
 }
 
 export async function enableMemberAction(prevState: any, formData: FormData) {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
   const uid = formData.get('uid') as string;
   const role = formData.get('role') as string;
   if (!uid) return { error: 'معرف المستخدم مفقود' };
@@ -151,6 +205,9 @@ export async function enableMemberAction(prevState: any, formData: FormData) {
 }
 
 export async function deleteMemberAction(prevState: any, formData: FormData) {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
   const uid = formData.get('uid') as string;
   const role = formData.get('role') as string;
   if (!uid) return { error: 'معرف المستخدم مفقود' };
@@ -174,6 +231,9 @@ function genTempPassword(): string {
 }
 
 export async function resetPasswordAction(prevState: any, formData: FormData) {
+  if (!(await isAdminAccount())) {
+    return { error: 'غير مصرح: هذه العملية للأدمن فقط' };
+  }
   const uid = formData.get('uid') as string;
   const role = formData.get('role') as string;
   if (!uid) return { error: 'معرف المستخدم مفقود' };

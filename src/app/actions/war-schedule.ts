@@ -3,6 +3,7 @@
 import { adminDb } from '@/lib/firebase';
 import { WarSchedule } from '@/types/war-schedule';
 import { revalidatePath } from 'next/cache';
+import { canEdit } from '@/lib/permissions';
 
 const WARS_COLLECTION = 'wars';
 
@@ -27,6 +28,9 @@ export async function getWarSchedule(warId: string) {
 }
 
 export async function saveWarSchedule(warId: string, schedule: Partial<WarSchedule>) {
+  if (!(await canEdit('wars')) || !(await canEdit('warTable'))) {
+    return { error: 'ليس لديك صلاحية تعديل جدول الحرب' };
+  }
   try {
     await adminDb
       .collection(WARS_COLLECTION)
